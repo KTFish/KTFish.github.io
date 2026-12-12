@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TUD Optimization Algorithms</title>
+  <link rel="icon" type="image/svg+xml" href="../docs/assets/logo.svg">
+  <style>
+    :root {
+      --cream: #f4f1ea;
+      --paper: #ffffff;
+      --ink: #111111;
+      --muted: #5d6378;
+      --blue: #1d3f9a;
+      --yel: #f6c700;
+      --red: #d7261e;
+      --neutral: #e5e2dc;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--cream);
+      color: var(--ink);
+      font: 14px/1.4 var(--sans);
+      padding: 16px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 4px solid var(--ink);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font: 800 24px/1 var(--sans);
+      letter-spacing: -0.02em;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font: 600 12px var(--mono);
+      align-items: center;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--ink);
+      vertical-align: -2px;
+      margin-right: 4px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: end;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font: 600 11px var(--mono);
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    input,
+    select {
+      font: 600 13px var(--mono);
+      padding: 5px 7px;
+      border: 2px solid var(--ink);
+      background: var(--cream);
+      color: var(--ink);
+      border-radius: 0;
+    }
+
+    input[type="number"] {
+      width: 68px;
+    }
+
+    button {
+      font: 700 13px var(--sans);
+      padding: 6px 12px;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      border-radius: 0;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--yel);
+    }
+
+    button.primary {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      filter: brightness(1.12);
+      background: var(--blue);
+    }
+
+    button.play {
+      background: var(--yel);
+      color: var(--ink);
+    }
+
+    button.play:hover:not(:disabled) {
+      filter: brightness(0.95);
+      background: var(--yel);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .playback {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+
+    .playback input[type="range"] {
+      flex: 1;
+      min-width: 160px;
+      padding: 0;
+      border: 0;
+      accent-color: var(--blue);
+    }
+
+    .status {
+      font: 600 12px var(--mono);
+      margin-left: auto;
+      white-space: normal;
+    }
+
+    .swatch-overlap {
+      background: repeating-linear-gradient(45deg, #e66101 0 3px, #111111 3px 5px);
+    }
+
+    .perm-strip {
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font: 600 12px var(--mono);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .perm-item {
+      padding: 2px 6px;
+      border: 1.5px solid var(--ink);
+      background: var(--neutral);
+    }
+
+    .perm-changed {
+      background: var(--yel);
+      border-color: var(--blue);
+      font-weight: 700;
+    }
+
+    .error {
+      display: none;
+      background: var(--yel);
+      border: 3px solid var(--ink);
+      padding: 8px 12px;
+      font: 600 13px var(--mono);
+      margin-bottom: 12px;
+    }
+
+    .canvas-wrap {
+      background: var(--paper);
+      border: 4px solid var(--ink);
+      padding: 12px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>TUD Optimization Algorithms</h1>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--neutral)"></i>Static</span>
+      <span><i class="swatch" style="background:var(--yel);border-color:var(--blue)"></i>Moved</span>
+      <span id="legendOverlap"><i class="swatch swatch-overlap"></i>Overlap</span>
+    </div>
+  </header>
+
+  <div class="controls">
+    <label>N<input id="n" type="number" min="1" max="1000" value="24"></label>
+    <label>Min W<input id="min1" type="number" min="1" value="1"></label>
+    <label>Max W<input id="max1" type="number" min="1" value="5"></label>
+    <label>Min H<input id="min2" type="number" min="1" value="1"></label>
+    <label>Max H<input id="max2" type="number" min="1" value="5"></label>
+    <label>Box L<input id="l" type="number" min="1" value="10"></label>
+    <label>Seed<input id="seed" type="number" min="0" value="42"></label>
+    <label>Algorithm
+      <select id="algo">
+        <option value="geom">Local Search: Geometry</option>
+        <option value="perm">Local Search: Permutation</option>
+        <option value="overlap">Local Search: Controlled Overlap</option>
+        <option value="greedy_area">Greedy: Area Decreasing</option>
+        <option value="greedy_perim">Greedy: Perimeter / Aspect</option>
+      </select>
+    </label>
+    <label>Final Only<input id="finalOnly" type="checkbox" style="width:20px;height:20px;margin-top:4px;"></label>
+    <button id="btnGen" type="button">New Seed</button>
+    <button id="btnRun" class="primary" type="button">Run</button>
+  </div>
+
+  <div id="err" class="error"></div>
+
+  <div class="playback">
+    <button id="btnPrev" type="button">Prev</button>
+    <button id="btnPlay" class="play" type="button">Play</button>
+    <button id="btnNext" type="button">Next</button>
+    <select id="speed" title="Playback speed">
+      <option value="2000">0.5x (2.0s)</option>
+      <option value="1200" selected>1x (1.2s)</option>
+      <option value="600">2x (0.6s)</option>
+      <option value="280">Fast (0.28s)</option>
+    </select>
+    <input id="slider" type="range" min="0" max="0" value="0">
+    <span id="status" class="status">Ready</span>
+    <button id="btnExport" type="button">Export PNG</button>
+  </div>
+
+  <div id="permStrip" class="perm-strip" style="display:none"></div>
+
+  <div class="canvas-wrap">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let state = { boxLength: 10, rects: new Map(), frames: [], idx: 0, timer: null };
+    let wasmModePromise = null;
+    let worker = null;
+    let nextJobId = 1;
+    const pendingJobs = new Map();
+
+    async function isWasmAvailable() {
+      if (window.location.protocol === "file:") return false;
+      if (!wasmModePromise) {
+        wasmModePromise = fetch("./pkg/tud_optimization_algorithms.js", { method: "HEAD" })
+          .then((res) => res.ok && (res.headers.get("content-type") || "").includes("javascript"))
+          .catch(() => false);
+      }
+      return wasmModePromise;
+    }
+
+    function getWorker() {
+      if (!worker) {
+        worker = new Worker("./worker.js", { type: "module" });
+        worker.onmessage = (event) => {
+          const { id, json, error } = event.data;
+          const pending = pendingJobs.get(id);
+          if (!pending) return;
+          pendingJobs.delete(id);
+          if (error) pending.reject(new Error(error));
+          else pending.resolve(JSON.parse(json));
+        };
+        worker.onerror = (event) => {
+          const err = new Error(event.message || "Wasm worker error");
+          for (const pending of pendingJobs.values()) pending.reject(err);
+          pendingJobs.clear();
+        };
+      }
+      return worker;
+    }
+
+    function solveInWorker(payload) {
+      return new Promise((resolve, reject) => {
+        const id = nextJobId++;
+        pendingJobs.set(id, { resolve, reject });
+        getWorker().postMessage({ id, ...payload });
+      });
+    }
+
+    function setSolveBusy(busy) {
+      $("btnRun").disabled = busy;
+      $("btnGen").disabled = busy;
+      $("algo").disabled = busy;
+    }
+
+    function showError(msg) {
+      const el = $("err");
+      el.textContent = msg;
+      el.style.display = msg ? "block" : "none";
+    }
+
+    function buildFrames(steps) {
+      const frames = [];
+      let prevMap = null;
+      let prevPerm = null;
+      for (const step of steps) {
+        if (!step.placements || step.placements.length === 0) continue;
+        const currMap = new Map();
+        const moved = new Set();
+        for (const p of step.placements) {
+          const key = `${p.bin},${p.x},${p.y},${p.rotated}`;
+          currMap.set(p.id, key);
+          if (prevMap && prevMap.get(p.id) !== key) moved.add(p.id);
+        }
+        // Auto-skip trivial no-op steps (keep first, last, Phase, Repair, and any step with movement)
+        const isLast = step === steps[steps.length - 1];
+        if (prevMap && moved.size === 0 && !isLast && step.kind !== "Phase" && step.kind !== "Repair") continue;
+        const changedPermIndices = new Set();
+        if (step.permutation != null && prevPerm != null) {
+          for (let k = 0; k < step.permutation.length; k++) {
+            if (step.permutation[k] !== prevPerm[k]) changedPermIndices.add(k);
+          }
+        }
+        prevMap = currMap;
+        if (step.permutation != null) prevPerm = step.permutation;
+        frames.push({ ...step, moved, changedPermIndices });
+      }
+      return frames;
+    }
+
+    function draw() {
+      const frame = state.frames[state.idx];
+      if (!frame) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      const L = state.boxLength;
+      const bins = new Map();
+      for (const p of frame.placements) {
+        if (p.bin >= 1000000) continue;
+        if (!bins.has(p.bin)) bins.set(p.bin, []);
+        bins.get(p.bin).push(p);
+      }
+      const binIds = [...bins.keys()].sort((a, b) => a - b);
+      if (binIds.length === 0) binIds.push(0);
+
+      const cols = Math.min(4, binIds.length);
+      const rows = Math.ceil(binIds.length / cols);
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = canvas.parentElement.clientWidth - 24;
+      const pad = 16;
+      const gap = 22;
+      const headerH = 22;
+      const binPx = Math.max(90, Math.floor((cssW - pad * 2 - gap * (cols - 1)) / cols));
+      const cssH = pad * 2 + rows * (binPx + headerH) + (rows - 1) * gap;
+
+      canvas.width = Math.floor(cssW * dpr);
+      canvas.height = Math.floor(cssH * dpr);
+      canvas.style.width = cssW + "px";
+      canvas.style.height = cssH + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      const scale = binPx / L;
+      let totalOverlapPairs = 0;
+
+      binIds.forEach((binId, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const ox = pad + col * (binPx + gap);
+        const oy = pad + row * (binPx + headerH + gap) + headerH;
+        const list = bins.get(binId) || [];
+
+        // Bin background
+        ctx.fillStyle = "#faf8f4";
+        ctx.fillRect(ox, oy, binPx, binPx);
+
+        let usedArea = 0;
+        const movedQueue = [];
+
+        const drawRect = (p, isMoved) => {
+          const r = state.rects.get(p.id);
+          if (!r) return;
+          const w = (p.rotated ? r.h : r.w) * scale;
+          const h = (p.rotated ? r.w : r.h) * scale;
+          const rx = ox + p.x * scale;
+          const ry = oy + (L - p.y) * scale - h;
+
+          ctx.fillStyle = isMoved ? "rgba(246, 199, 0, 0.78)" : "rgba(229, 226, 220, 0.72)";
+          ctx.fillRect(rx, ry, w, h);
+          ctx.strokeStyle = isMoved ? "#1d3f9a" : "#111111";
+          ctx.lineWidth = isMoved ? 2.5 : 1.25;
+          ctx.strokeRect(rx, ry, w, h);
+
+          ctx.font = `${isMoved ? "700" : "600"} 11px ui-monospace, monospace`;
+          const fullLabel = p.rotated ? `#${p.id}↻` : `#${p.id}`;
+          const shortLabel = `#${p.id}`;
+          const label = ctx.measureText(fullLabel).width <= w - 4 ? fullLabel : shortLabel;
+          if (h >= 16 && ctx.measureText(label).width <= w - 4) {
+            ctx.fillStyle = "#111111";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(label, rx + w / 2, ry + h / 2);
+          }
+        };
+
+        for (const p of list) {
+          const r = state.rects.get(p.id);
+          if (r) usedArea += r.w * r.h;
+          if (frame.moved.has(p.id)) movedQueue.push(p);
+          else drawRect(p, false);
+        }
+        // Draw moved rectangles last for visual hierarchy (REQ-VIS-02)
+        for (const p of movedQueue) drawRect(p, true);
+
+        // Highlight pairwise overlap intersections on top (REQ-VIS-02, REQ-VIS-04, REQ-VIS-05)
+        for (let aIdx = 0; aIdx < list.length; aIdx++) {
+          const a = list[aIdx];
+          const ra = state.rects.get(a.id);
+          if (!ra) continue;
+          const aw = a.rotated ? ra.h : ra.w;
+          const ah = a.rotated ? ra.w : ra.h;
+          for (let bIdx = aIdx + 1; bIdx < list.length; bIdx++) {
+            const b = list[bIdx];
+            const rb = state.rects.get(b.id);
+            if (!rb) continue;
+            const bw = b.rotated ? rb.h : rb.w;
+            const bh = b.rotated ? rb.w : rb.h;
+            const ix0 = Math.max(a.x, b.x);
+            const iy0 = Math.max(a.y, b.y);
+            const ix1 = Math.min(a.x + aw, b.x + bw);
+            const iy1 = Math.min(a.y + ah, b.y + bh);
+            if (ix1 > ix0 && iy1 > iy0) {
+              totalOverlapPairs++;
+              const px = ox + ix0 * scale;
+              const pw = (ix1 - ix0) * scale;
+              const ph = (iy1 - iy0) * scale;
+              const py = oy + (L - iy0) * scale - ph;
+
+              ctx.fillStyle = "rgba(230, 97, 1, 0.78)";
+              ctx.fillRect(px, py, pw, ph);
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(px, py, pw, ph);
+              ctx.clip();
+              ctx.strokeStyle = "#111111";
+              ctx.lineWidth = 1.25;
+              for (let d = -ph; d < pw + ph; d += 6) {
+                ctx.beginPath();
+                ctx.moveTo(px + d, py + ph);
+                ctx.lineTo(px + d + ph, py);
+                ctx.stroke();
+              }
+              ctx.restore();
+
+              ctx.strokeStyle = "#111111";
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(px, py, pw, ph);
+            }
+          }
+        }
+
+        // Crisp Mondrian bin border
+        ctx.strokeStyle = "#111111";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(ox, oy, binPx, binPx);
+
+        const util = Math.round((usedArea / (L * L)) * 100);
+        ctx.fillStyle = "#111111";
+        ctx.font = "700 12px ui-monospace, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(`Bin ${binId} (${util}%)`, ox, oy - 5);
+      });
+
+      $("slider").value = state.idx;
+      let statusText = `Frame ${state.idx + 1}/${state.frames.length} | ${frame.kind}`;
+      if (frame.phase != null) statusText += ` | ${frame.phase}`;
+      statusText += ` | Bins: ${frame.active_bins} | Score: ${frame.score.toFixed(2)}`;
+      if (totalOverlapPairs > 0) statusText += ` | Overlaps: ${totalOverlapPairs}`;
+      $("status").textContent = statusText;
+
+      const permEl = $("permStrip");
+      if (frame.permutation != null) {
+        permEl.style.display = "flex";
+        const changed = frame.changedPermIndices || new Set();
+        if (frame.permutation.length <= 40) {
+          const pills = frame.permutation
+            .map((id, idx) => `<span class="perm-item${changed.has(idx) ? " perm-changed" : ""}">${id}</span>`)
+            .join("");
+          permEl.innerHTML = `<span>Perm π:</span>${pills}`;
+        } else {
+          const shown = [...changed].slice(0, 16)
+            .map((idx) => `<span class="perm-item perm-changed">[${idx}]=${frame.permutation[idx]}</span>`)
+            .join("");
+          const more = changed.size > 16 ? `<span>+${changed.size - 16} more</span>` : "";
+          permEl.innerHTML = `<span>Perm π (N=${frame.permutation.length}, ${changed.size} changed):</span>${shown}${more}`;
+        }
+      } else {
+        permEl.style.display = "none";
+        permEl.innerHTML = "";
+      }
+
+      $("btnPrev").disabled = state.idx === 0;
+      $("btnNext").disabled = state.idx >= state.frames.length - 1;
+    }
+
+    function stopPlay() {
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      $("btnPlay").textContent = "Play";
+    }
+
+    async function runSolve() {
+      stopPlay();
+      showError("");
+      setSolveBusy(true);
+      $("status").textContent = "Solving...";
+      const finalOnly = $("finalOnly").checked;
+      try {
+        let data;
+        if (await isWasmAvailable()) {
+          data = await solveInWorker({
+            n: Number($("n").value),
+            min1: Number($("min1").value),
+            max1: Number($("max1").value),
+            min2: Number($("min2").value),
+            max2: Number($("max2").value),
+            l: Number($("l").value),
+            seed: Number($("seed").value || 0),
+            algo: $("algo").value,
+            finalOnly,
+          });
+        } else {
+          const params = new URLSearchParams({
+            n: $("n").value, min1: $("min1").value, max1: $("max1").value,
+            min2: $("min2").value, max2: $("max2").value, l: $("l").value,
+            seed: $("seed").value, algo: $("algo").value,
+          });
+          if (finalOnly) params.set("final_only", "true");
+          const apiBase = window.location.protocol === "file:" ? "http://127.0.0.1:8080" : "";
+          const res = await fetch(`${apiBase}/api/solve?${params}`);
+          data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Solve failed");
+        }
+        state.boxLength = data.box_length;
+        state.rects = new Map(data.rectangles.map((r) => [r.id, r]));
+        state.frames = buildFrames(data.steps);
+        state.idx = 0;
+        $("slider").max = Math.max(0, state.frames.length - 1);
+        draw();
+      } catch (e) {
+        showError(e.message);
+        $("status").textContent = "Error";
+      } finally {
+        setSolveBusy(false);
+      }
+    }
+
+    $("btnGen").onclick = () => { $("seed").value = Math.floor(Math.random() * 100000); runSolve(); };
+    $("btnRun").onclick = runSolve;
+    $("algo").onchange = runSolve;
+    $("btnPrev").onclick = () => { stopPlay(); if (state.idx > 0) { state.idx--; draw(); } };
+    $("btnNext").onclick = () => { stopPlay(); if (state.idx < state.frames.length - 1) { state.idx++; draw(); } };
+    $("slider").oninput = (e) => { stopPlay(); state.idx = Number(e.target.value); draw(); };
+    function startPlayTimer() {
+      const intervalMs = Number($("speed").value) || 1200;
+      state.timer = setInterval(() => {
+        if (state.idx < state.frames.length - 1) { state.idx++; draw(); }
+        else stopPlay();
+      }, intervalMs);
+    }
+    $("btnPlay").onclick = () => {
+      if (state.timer) return stopPlay();
+      if (state.frames.length <= 1) return;
+      if (state.idx >= state.frames.length - 1) { state.idx = 0; draw(); }
+      $("btnPlay").textContent = "Pause";
+      startPlayTimer();
+    };
+    $("speed").onchange = () => {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+        startPlayTimer();
+      }
+    };
+    $("btnExport").onclick = () => {
+      if (!state.frames.length) return;
+      const a = document.createElement("a");
+      a.download = `optalgos_${$("algo").value}_n${$("n").value}_seed${$("seed").value}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    };
+    window.addEventListener("resize", draw);
+    const urlParams = new URLSearchParams(window.location.search);
+    for (const k of ["n", "min1", "max1", "min2", "max2", "l", "seed", "algo"]) {
+      if (urlParams.has(k)) $(k).value = urlParams.get(k);
+    }
+    if (urlParams.has("speed")) {
+      const sp = urlParams.get("speed");
+      if ([...$("speed").options].some((o) => o.value === sp)) $("speed").value = sp;
+    }
+    if (urlParams.get("final_only") === "true" || urlParams.get("final_only") === "1") {
+      $("finalOnly").checked = true;
+    }
+    runSolve();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "tud-optimization-algorithms",
+  "type": "module",
+  "version": "0.6.17",
+  "files": [
+    "tud_optimization_algorithms_bg.wasm",
+    "tud_optimization_algorithms.js",
+    "tud_optimization_algorithms.d.ts"
+  ],
+  "main": "tud_optimization_algorithms.js",
+  "types": "tud_optimization_algorithms.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

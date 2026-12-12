@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kindle Flashcards</title>
+  <link rel="icon" href="../../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+
+  <!-- Google Fonts Typography: Caveat, Patrick Hand, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@400;600&family=Patrick+Hand&display=swap"
+    rel="stylesheet">
+
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --paper: #fbf9f4;
+      --paper-card: #ffffff;
+      --muted: #555555;
+      --subtle: #777777;
+      --accent-red: #e03131;
+      --accent-green: #2e9d5c;
+      --highlight: #fee2e2;
+      --gray-surface: #f5f3ee;
+      --border-sketch: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      --card-sketch: 255px 16px 225px 16px / 16px 225px 16px 255px;
+      --pill-sketch: 255px 12px 225px 14px / 14px 225px 12px 255px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        radial-gradient(#d4cfc3 1.2px, transparent 1.2px),
+        radial-gradient(#e5dfd3 1px, #fbf9f4 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+
+    /* Fixed 1600x900 stage centered in viewport */
+    #stage {
+      width: 1600px;
+      height: 900px;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      margin-left: -800px;
+      margin-top: -450px;
+      transform-origin: center center;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      border-radius: var(--border-sketch);
+      box-shadow: 0 12px 48px rgba(26, 26, 26, 0.08);
+      overflow: hidden;
+    }
+
+    /* Slide container and opacity transitions */
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1600px;
+      height: 900px;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.25s ease-out;
+      padding: 44px 64px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 14px;
+      border-bottom: 2px dashed #d1c7b7;
+    }
+
+    .slide-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slide-title {
+      font-family: 'Caveat', cursive;
+      font-size: 52px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .slide-subtitle {
+      font-size: 24px;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    .slide-content {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 18px 0 8px;
+    }
+
+    .clean-card {
+      background: #ffffff;
+      border: 2px solid var(--ink);
+      border-radius: var(--card-sketch);
+      padding: 24px 28px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .flow-step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--highlight);
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .tech-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      background: var(--gray-surface);
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid #d1c7b7;
+      color: var(--ink);
+    }
+
+    .apm-footnote {
+      text-align: center;
+      font-size: 15px;
+      color: var(--subtle);
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+
+    .apm-footnote a {
+      color: var(--subtle);
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
+
+    .apm-footnote a:hover {
+      color: var(--ink);
+    }
+
+    /* Social-style link buttons matching landing page */
+    .social-btn {
+      font-size: 18px;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 7px 15px;
+      border: 1.5px solid #bbb;
+      border-radius: 255px 10px 225px 10px/10px 225px 10px 255px;
+      background: #fafafa;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .social-btn svg {
+      width: 17px;
+      height: 17px;
+      fill: currentColor;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .social-btn:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+      background: #fff;
+    }
+
+    /* Mermaid diagram directly on paper */
+    .mermaid-stage {
+      flex: 1.3;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .mermaid {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .mermaid svg {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: 680px !important;
+      height: auto !important;
+    }
+
+    .mermaid foreignObject {
+      overflow: visible;
+    }
+
+    .stage-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--highlight);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stage-icon svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    #slide-1 .stage-icon {
+      width: 44px;
+      height: 44px;
+      margin-top: 2px;
+    }
+
+    #slide-1 .stage-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    #slide-1 .tech-code {
+      font-size: 22px;
+      padding: 2px 9px;
+    }
+
+    /* Footer Indicator */
+    #indicator {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: #ffffff;
+      padding: 6px 24px;
+      border: 2px solid var(--ink);
+      border-radius: var(--pill-sketch);
+      box-shadow: 2px 2px 0 var(--ink);
+      z-index: 100;
+    }
+
+    .slide-num-btn {
+      font-family: 'Caveat', cursive;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 10px;
+      border-radius: 50%;
+      transition: color 0.15s ease;
+      position: relative;
+    }
+
+    .slide-num-btn:hover {
+      color: var(--ink);
+    }
+
+    .slide-num-btn.active {
+      color: var(--accent-red);
+    }
+
+    .slide-num-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 0px;
+      width: calc(100% - 4px);
+      height: 100%;
+      border: 2px solid var(--accent-red);
+      border-radius: 60% 40% 70% 30% / 40% 60% 30% 70%;
+      pointer-events: none;
+    }
+
+    .nav-hint {
+      font-size: 16px;
+      color: var(--muted);
+      margin-left: 8px;
+      border-left: 1px solid #d1c7b7;
+      padding-left: 14px;
+    }
+
+    .back-projects-btn {
+      position: absolute;
+      bottom: 20px;
+      left: 24px;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 20px;
+      color: var(--ink);
+      text-decoration: none;
+      background: #ffffff;
+      padding: 8px 18px;
+      border: 2px solid var(--ink);
+      border-radius: var(--pill-sketch);
+      box-shadow: 2px 2px 0 var(--ink);
+      z-index: 100;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .back-projects-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+      background: #fff9db;
+    }
+
+    .back-projects-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* Print Stylesheet for 3-page PDF Export */
+    @media print {
+      @page {
+        size: 1600px 900px landscape;
+        margin: 0;
+      }
+
+      body {
+        background: #ffffff !important;
+      }
+
+      #stage {
+        position: static !important;
+        transform: none !important;
+        margin: 0 !important;
+        width: 1600px !important;
+        height: 900px !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+
+      .slide {
+        display: flex !important;
+        position: relative !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        page-break-after: always;
+        break-after: page;
+        width: 1600px !important;
+        height: 900px !important;
+      }
+
+      #indicator,
+      .back-projects-btn {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main id="stage">
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 0: KINDLE FLASHCARDS — LOGO & HIGH-LEVEL MOTIVATION           -->
+    <!-- =================================================================== -->
+    <section class="slide active" id="slide-0">
+      <header class="slide-header">
+        <div class="slide-title-wrap">
+          <h1 class="slide-title">Kindle Flashcards</h1>
+          <p class="slide-subtitle">Transform your Kindle highlights into Anki flashcards</p>
+        </div>
+      </header>
+
+      <div class="slide-content">
+        <div
+          style="display: flex; align-items: center; justify-content: center; width: 100%; max-width: 1380px; gap: 56px;">
+
+          <!-- LEFT: Mascot Logo -->
+          <div class="clean-card"
+            style="width: 440px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 28px 32px 26px; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); text-align: center;">
+            <img src="assets/logo.png" alt="Kindle Flashcards mascot logo"
+              style="width: 310px; height: 310px; object-fit: contain; border-radius: 14px;">
+            <div style="font-family: 'Caveat', cursive; font-size: 48px; font-weight: 700; line-height: 1; color: var(--ink);">
+              Kindle Flashcards
+            </div>
+          </div>
+
+          <!-- RIGHT: High-level Business Motivation -->
+          <div class="clean-card"
+            style="flex: 1; max-width: 780px; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 38px 42px; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink);">
+            <div style="padding-bottom: 12px; border-bottom: 2px dashed #d1c7b7;">
+              <div style="font-family: 'Caveat', cursive; font-size: 40px; font-weight: 700; color: var(--accent-red); line-height: 1;">
+                Why Kindle Flashcards?
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 22px;">
+              <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <span class="flow-step-num"
+                  style="width: 34px; height: 34px; font-size: 16px; margin-top: 2px;">1</span>
+                <div style="font-size: 25px; line-height: 1.38; color: var(--ink);">
+                  <strong>Memorable, low-cost active recall:</strong> producing bespoke flashcards is more economical than ever, and drawing phrases from books you genuinely enjoy anchors vocabulary far better than tedious rote drills.
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <span class="flow-step-num"
+                  style="width: 34px; height: 34px; font-size: 16px; margin-top: 2px;">2</span>
+                <div style="font-size: 25px; line-height: 1.38; color: var(--ink);">
+                  <strong>Zero-duplicate incremental sync:</strong> automatically compares new reading highlights against cards you already study so you never review the same phrase twice.
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <span class="flow-step-num"
+                  style="width: 34px; height: 34px; font-size: 16px; margin-top: 2px;">3</span>
+                <div style="font-size: 25px; line-height: 1.38; color: var(--ink);">
+                  <strong>Effortless review before import:</strong> every new batch arrives as a clean, reviewable update ready to import straight into your study deck.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 1: WORKFLOW DIAGRAM (LEFT) + 5 STAGES & DUNE PROMPT (RIGHT)   -->
+    <!-- =================================================================== -->
+    <section class="slide" id="slide-1">
+      <header class="slide-header">
+        <div class="slide-title-wrap">
+          <h1 class="slide-title">Workflow overview</h1>
+          <p class="slide-subtitle">From Kindle highlights to reviewed flashcards in Anki</p>
+        </div>
+      </header>
+
+      <div class="slide-content" style="margin: 12px 0 4px;">
+        <div style="display: flex; align-items: stretch; justify-content: space-between; width: 100%; max-width: 1460px; height: 680px; gap: 40px;">
+
+          <!-- LEFT: Full-height Mermaid Diagram from README.md -->
+          <div class="mermaid-stage">
+            <pre class="mermaid">
+---
+config:
+  look: handDrawn
+  theme: base
+  flowchart:
+    useMaxWidth: false
+    htmlLabels: true
+    nodeSpacing: 36
+    rankSpacing: 56
+    padding: 16
+  themeVariables:
+    fontFamily: "Patrick Hand"
+    fontSize: "20px"
+    primaryColor: "#fbf9f4"
+    primaryBorderColor: "#1a1a1a"
+    primaryTextColor: "#1a1a1a"
+    lineColor: "#1a1a1a"
+    edgeLabelBackground: "#fbf9f4"
+    tertiaryColor: "#fbf9f4"
+---
+flowchart TD
+    subgraph kindle["Kindle"]
+        direction TB
+        KindleDevice(["Kindle device"]):::kindle
+        Clippings[("My Clippings.txt")]:::kindle
+        KindleDevice -->|"via USB-C"| Clippings
+    end
+
+    subgraph anki["Anki app"]
+        direction TB
+        AnkiDeck[("Deck collection")]:::anki
+        AnkiConnect("AnkiConnect"):::anki
+        AnkiDeck -.->|"read cards"| AnkiConnect
+    end
+
+    subgraph skill["Skill"]
+        direction LR
+        DiffLogic("Extract and deduplicate"):::skill
+        GenerateCards("Generate flashcards"):::skill
+        DiffLogic --> GenerateCards
+    end
+
+    subgraph repo["Per-deck repo"]
+        direction LR
+        PullRequest("Pull request"):::repo
+        MainBranch("Main branch"):::repo
+        Release(["GitHub release"]):::repo
+        PullRequest -->|"review and merge"| MainBranch
+        MainBranch -->|"GitHub Actions"| Release
+    end
+
+    kindle -->|"extract highlights"| skill
+    anki -.->|"existing cards"| skill
+    skill -->|"open PR"| repo
+    repo -->|"download and import"| anki
+
+    classDef kindle fill:#fff9db,stroke:#1a1a1a,stroke-width:2px,color:#1a1a1a
+    classDef skill fill:#fee2e2,stroke:#e03131,stroke-width:2px,color:#1a1a1a
+    classDef repo fill:#ede9fe,stroke:#6d28d9,stroke-width:2px,color:#1a1a1a
+    classDef anki fill:#e0f2fe,stroke:#0369a1,stroke-width:2px,color:#1a1a1a
+
+    style kindle fill:#fbf9f4,stroke:#1a1a1a,stroke-width:1.5px,stroke-dasharray:5 5,color:#1a1a1a
+    style skill fill:#fbf9f4,stroke:#e03131,stroke-width:1.5px,stroke-dasharray:5 5,color:#1a1a1a
+    style repo fill:#fbf9f4,stroke:#6d28d9,stroke-width:1.5px,stroke-dasharray:5 5,color:#1a1a1a
+    style anki fill:#fbf9f4,stroke:#0369a1,stroke-width:1.5px,stroke-dasharray:5 5,color:#1a1a1a
+            </pre>
+          </div>
+
+          <!-- RIGHT: 5 Stages with Icons + Example Dune Prompt -->
+          <div style="flex: 0.95; display: flex; flex-direction: column; justify-content: center; padding: 8px 0;">
+            <div style="display: flex; flex-direction: column; gap: 26px;">
+              <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <span class="stage-icon" title="Connect Kindle">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="1.5" width="10" height="13" rx="1.5" />
+                    <path d="M5.5 4.5h5M5.5 7h5M5.5 9.5h3" />
+                  </svg>
+                </span>
+                <div style="font-size: 28px; line-height: 1.32;">
+                  <strong>1. Connect Kindle:</strong> copy <span class="tech-code">My Clippings.txt</span> over USB-C.
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <span class="stage-icon" title="Prompt agent">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 3.5h11v7.5h-6l-3 2.5v-2.5h-2z" />
+                  </svg>
+                </span>
+                <div style="font-size: 28px; line-height: 1.32;">
+                  <strong>2. Prompt agent:</strong> deduplicates against Anki and generates new cloze cards, e.g. <span style="background: #fff9db; border: 1.5px dashed var(--ink); border-radius: 10px; padding: 4px 12px; font-size: 24px; display: inline-block; margin-top: 8px;">&ldquo;Open a PR with update for Der Wustenplanet book flashcards&rdquo;</span>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <span class="stage-icon" title="Get PR">
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z" />
+                  </svg>
+                </span>
+                <div style="font-size: 28px; line-height: 1.32;">
+                  <strong>3. Get PR:</strong> review the generated flashcards in a Pull Request.
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <span class="stage-icon" title="GitHub release">
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 0 1 0 2.474l-5.026 5.026a1.75 1.75 0 0 1-2.474 0l-6.25-6.25A1.752 1.752 0 0 1 1 7.775Zm1.5 0c0 .066.026.13.073.177l6.25 6.25a.25.25 0 0 0 .354 0l5.025-5.025a.25.25 0 0 0 0-.354l-6.25-6.25a.25.25 0 0 0-.177-.073H2.75a.25.25 0 0 0-.25.25ZM6 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z" />
+                  </svg>
+                </span>
+                <div style="font-size: 28px; line-height: 1.32;">
+                  <strong>4. GH release:</strong> merging to <span class="tech-code">main</span> publishes a versioned <span class="tech-code">deck.txt</span> release.
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <span class="stage-icon" title="Download & upload to Anki">
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 0.8l2.1 4.4 4.9.7-3.5 3.4.8 4.9L8 11.9l-4.3 2.3.8-4.9L1 5.9l4.9-.7L8 0.8z" />
+                  </svg>
+                </span>
+                <div style="font-size: 28px; line-height: 1.32;">
+                  <strong>5. Download &amp; upload to Anki:</strong> import the released <span class="tech-code">deck.txt</span> into your Anki deck.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 2: EXAMPLE FLASHCARD & HOW TO INSTALL                         -->
+    <!-- =================================================================== -->
+    <section class="slide" id="slide-2">
+      <header class="slide-header">
+        <div class="slide-title-wrap">
+          <h1 class="slide-title">example flashcard and install</h1>
+        </div>
+      </header>
+
+      <div class="slide-content">
+        <div style="display: flex; align-items: stretch; justify-content: center; width: 100%; max-width: 1380px; gap: 44px;">
+
+          <!-- LEFT: Example Flashcard -->
+          <div class="clean-card"
+            style="flex: 1.05; display: flex; flex-direction: column; justify-content: space-between; padding: 30px 34px; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 2px dashed #d1c7b7;">
+              <span style="font-family: 'Caveat', cursive; font-size: 36px; font-weight: 700;">Example Cloze Card</span>
+              <span class="tech-code">kindle::der-wuestenplanet</span>
+            </div>
+
+            <div style="background: var(--gray-surface); border: 1.5px solid #d1c7b7; border-radius: 12px; padding: 20px 24px; margin: 16px 0;">
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); margin-bottom: 8px;">FRONT</div>
+              <div style="font-size: 23px; font-weight: 600; color: var(--accent-green); margin-bottom: 10px;">
+                Etwas herstellen oder machen.
+              </div>
+              <div style="font-size: 22px; line-height: 1.4; color: var(--ink);">
+                &raquo;&rsaquo;Du sollst keine Maschine nach dem Bild des Geistes eines Menschen <span style="background: #fff3bf; padding: 0 6px; border-radius: 4px; border: 1px dashed var(--ink);">{{c1::fertigen}}</span>&lsaquo;&laquo;, zitierte Paul.
+              </div>
+            </div>
+
+            <div style="background: var(--gray-surface); border: 1.5px solid #d1c7b7; border-radius: 12px; padding: 18px 24px;">
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); margin-bottom: 6px;">BACK</div>
+              <div style="font-size: 22px; font-weight: 700;">fertigen</div>
+              <div style="font-size: 19px; color: var(--muted); line-height: 1.4;">
+                EN: to manufacture, to make<br>
+                PL: wytwarzać, produkować
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: How to Install + APM Note + GitHub & Anki Links -->
+          <div class="clean-card"
+            style="flex: 0.95; display: flex; flex-direction: column; justify-content: space-between; padding: 30px 34px; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);">
+            <div>
+              <div style="padding-bottom: 12px; border-bottom: 2px dashed #d1c7b7;">
+                <span style="font-family: 'Caveat', cursive; font-size: 36px; font-weight: 700; color: var(--accent-red);">How to install</span>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 20px; margin-top: 22px;">
+                <div style="display: flex; align-items: flex-start; gap: 14px;">
+                  <span class="flow-step-num" style="width: 32px; height: 32px; font-size: 15px;">1</span>
+                  <div style="font-size: 22px; line-height: 1.4;">
+                    <strong>Per-deck repository:</strong> create a dedicated repo to version <span class="tech-code">deck.txt</span> and publish GitHub releases.
+                  </div>
+                </div>
+
+                <div style="display: flex; align-items: flex-start; gap: 14px;">
+                  <span class="flow-step-num" style="width: 32px; height: 32px; font-size: 15px;">2</span>
+                  <div style="font-size: 22px; line-height: 1.4;">
+                    <strong>Install the skill:</strong>
+                    <div class="apm-footnote" style="text-align: left; margin-top: 6px; margin-bottom: 0;">
+                      <a href="https://github.com/microsoft/apm" target="_blank" rel="noopener noreferrer">APM (Agent Package Manager)</a>: an open-source package manager for AI agent skills and workflows, installed via <span class="tech-code" style="color: var(--subtle); font-size: 13px;">apm install KTFish/kindle-flashcards</span>.
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: flex; align-items: flex-start; gap: 14px;">
+                  <span class="flow-step-num" style="width: 32px; height: 32px; font-size: 15px;">3</span>
+                  <div style="font-size: 22px; line-height: 1.4;">
+                    <strong>AnkiConnect add-on:</strong> in Anki, install add-on <span class="tech-code">2055492159</span> and restart Anki.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; padding-top: 18px; border-top: 1.5px dashed #e5dfd3;">
+              <a href="https://github.com/KTFish/kindle-flashcards" target="_blank" rel="noopener noreferrer" class="social-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8" />
+                </svg>
+                <span>GitHub</span>
+              </a>
+
+              <a href="https://apps.ankiweb.net/" target="_blank" rel="noopener noreferrer" class="social-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 0.8l2.1 4.4 4.9.7-3.5 3.4.8 4.9L8 11.9l-4.3 2.3.8-4.9L1 5.9l4.9-.7L8 0.8z" />
+                </svg>
+                <span>Anki</span>
+              </a>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div></div>
+    </section>
+
+  </main>
+
+  <a href="../../projects.html" class="back-projects-btn" aria-label="Back to Projects">&larr; Projects</a>
+
+  <!-- Bottom Slide Indicator -->
+  <nav id="indicator" aria-label="Slide navigation">
+    <span class="slide-num-btn active" data-slide="0">0</span>
+    <span style="color: #d1c7b7;">&bull;</span>
+    <span class="slide-num-btn" data-slide="1">1</span>
+    <span style="color: #d1c7b7;">&bull;</span>
+    <span class="slide-num-btn" data-slide="2">2</span>
+    <span class="nav-hint">&larr; &rarr;</span>
+  </nav>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+    await document.fonts.ready;
+    const stage = document.getElementById('stage');
+    stage.style.transform = 'none';
+    await mermaid.run({ querySelector: '.mermaid' });
+    window.dispatchEvent(new Event('resize'));
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const stage = document.getElementById('stage');
+      const slides = document.querySelectorAll('.slide');
+      const TOTAL_SLIDES = slides.length;
+      const numBtns = document.querySelectorAll('.slide-num-btn');
+
+      function updateScale() {
+        const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900) * 0.95;
+        stage.style.transform = `scale(${scale})`;
+      }
+
+      window.addEventListener('resize', updateScale);
+      updateScale();
+
+      let currentSlide = 0;
+
+      function parseHash() {
+        const hash = window.location.hash.replace('#', '');
+        const num = parseInt(hash, 10);
+        if (!isNaN(num) && num >= 0 && num < TOTAL_SLIDES) {
+          return num;
+        }
+        return 0;
+      }
+
+      function goToSlide(targetSlide, pushHistory = true) {
+        if (targetSlide < 0) targetSlide = 0;
+        if (targetSlide >= TOTAL_SLIDES) targetSlide = TOTAL_SLIDES - 1;
+
+        currentSlide = targetSlide;
+
+        slides.forEach((s, idx) => {
+          s.classList.toggle('active', idx === currentSlide);
+        });
+
+        numBtns.forEach((btn) => {
+          const slideNum = parseInt(btn.dataset.slide, 10);
+          btn.classList.toggle('active', slideNum === currentSlide);
+        });
+
+        if (pushHistory && window.location.hash !== `#${currentSlide}`) {
+          window.location.hash = `#${currentSlide}`;
+        }
+      }
+
+      window.addEventListener('hashchange', () => {
+        const hashVal = parseHash();
+        if (hashVal !== currentSlide) {
+          goToSlide(hashVal, false);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        if (e.key >= '0' && e.key <= String(TOTAL_SLIDES - 1)) {
+          goToSlide(parseInt(e.key, 10));
+          return;
+        }
+
+        switch (e.key) {
+          case 'ArrowRight':
+          case 'ArrowDown':
+          case 'PageDown':
+          case ' ':
+            e.preventDefault();
+            goToSlide(currentSlide + 1);
+            break;
+          case 'ArrowLeft':
+          case 'ArrowUp':
+          case 'PageUp':
+            e.preventDefault();
+            goToSlide(currentSlide - 1);
+            break;
+          case 'Home':
+            e.preventDefault();
+            goToSlide(0);
+            break;
+          case 'End':
+            e.preventDefault();
+            goToSlide(TOTAL_SLIDES - 1);
+            break;
+        }
+      });
+
+      numBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const num = parseInt(btn.dataset.slide, 10);
+          goToSlide(num);
+        });
+      });
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      window.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+      }, { passive: true });
+
+      window.addEventListener('touchend', (e) => {
+        const diffX = e.changedTouches[0].screenX - touchStartX;
+        const diffY = e.changedTouches[0].screenY - touchStartY;
+        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+          if (diffX < 0) {
+            goToSlide(currentSlide + 1);
+          } else {
+            goToSlide(currentSlide - 1);
+          }
+        }
+      }, { passive: true });
+
+      goToSlide(parseHash(), false);
+    })();
+  </script>
+</body>
+
+</html>

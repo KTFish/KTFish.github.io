@@ -1,0 +1,1446 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TUD Optimization Algorithms</title>
+  <link rel="icon" type="image/svg+xml" href="../docs/assets/logo.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --cream: #f4f1ea;
+      --paper: #ffffff;
+      --bin-bg: #faf8f4;
+      --ink: #111111;
+      --muted: #5d6378;
+      --blue: #1d3f9a;
+      --yel: #f6c700;
+      --red: #d7261e;
+      --neutral: #e5e2dc;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+      --code: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--cream);
+      color: var(--ink);
+      font: 400 14px/1.5 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header.site-header {
+      position: sticky;
+      top: 0;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      z-index: 100;
+      background: var(--cream);
+      border-bottom: 4px solid var(--ink);
+    }
+
+    h1.main-title {
+      font: 700 20px/1.15 var(--sans);
+      letter-spacing: -0.02em;
+    }
+
+    .subpage-subtitle {
+      font: 400 12px/1.4 var(--sans);
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-nav {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      font: 700 12px/1.2 var(--sans);
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      padding: 6px 12px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .nav-btn:hover {
+      background: var(--yel);
+    }
+
+    .nav-btn.primary {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .nav-btn.primary:hover {
+      filter: brightness(1.12);
+      background: var(--blue);
+    }
+
+    .content-container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px 36px;
+      flex: 1;
+    }
+
+    .slides-list {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+
+    .slide-card {
+      background: var(--paper);
+      border: 4px solid var(--ink);
+      padding: 20px 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-margin-top: 84px;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .slide-card.is-active {
+      box-shadow: 6px 6px 0 var(--blue);
+    }
+
+    .slide-pager {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .slide-pager-btn {
+      font: 700 13px/1 var(--sans);
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      padding: 6px 10px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .slide-pager-btn:hover:not(:disabled) {
+      background: var(--yel);
+    }
+
+    .slide-pager-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .slide-pager-count {
+      font: 700 12px/1 var(--code);
+      color: var(--ink);
+      padding: 0 6px;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .slide-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 3px solid var(--ink);
+      flex-wrap: wrap;
+    }
+
+    .slide-title {
+      font: 700 22px/1.15 var(--sans);
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      font: 700 12px/1.2 var(--sans);
+      padding: 4px 10px;
+      border: 2px solid var(--ink);
+      background: var(--yel);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .badge.greedy {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    .badge.phased {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    /* 1. Intuition banner: big idea first */
+    .intuition-bar {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-left: 6px solid var(--blue);
+      padding: 9px 12px;
+      font: 400 13.5px/1.42 var(--sans);
+    }
+
+    .intuition-bar.greedy {
+      border-left-color: var(--red);
+    }
+
+    .intuition-bar strong {
+      font-weight: 700;
+    }
+
+    /* 2. Full-width visual stage */
+    .visual-box {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .visual-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 700 12px/1.2 var(--sans);
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 7px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bins-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 4px 0;
+    }
+
+    .stage-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      padding: 8px 10px;
+    }
+
+    .stage-title {
+      font: 700 12px/1.2 var(--sans);
+      color: var(--ink);
+    }
+
+    .stage-bins {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .bin-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bin-label {
+      font: 700 11px/1.2 var(--code);
+      color: var(--muted);
+    }
+
+    .bin-label.dim {
+      text-decoration: line-through;
+    }
+
+    .bin-svg {
+      display: block;
+      width: 112px;
+      height: 112px;
+      background: var(--bin-bg);
+      border: 3px solid var(--ink);
+    }
+
+    .bin-svg.ghost {
+      border-style: dashed;
+      border-color: var(--muted);
+      opacity: 0.45;
+    }
+
+    .flow-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font: 700 18px/1 var(--sans);
+      color: var(--ink);
+      padding: 0 2px;
+    }
+
+    .flow-arrow-label {
+      font: 700 12px/1.15 var(--sans);
+      color: var(--blue);
+      background: var(--yel);
+      border: 1.5px solid var(--ink);
+      padding: 3px 7px;
+      white-space: nowrap;
+    }
+
+    /* Permutation order chips */
+    .perm-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font: 600 12px/1 var(--code);
+      margin-bottom: 2px;
+    }
+
+    .perm-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 7px;
+      border: 2px solid var(--ink);
+      background: var(--neutral);
+      color: var(--ink);
+    }
+
+    .perm-chip.swapped {
+      background: var(--yel);
+      border-color: var(--blue);
+      color: var(--ink);
+    }
+
+    .visual-caption {
+      font: 400 13px/1.45 var(--sans);
+      color: var(--ink);
+      border-top: 1.5px dashed var(--muted);
+      padding-top: 8px;
+    }
+
+    .legend-chip {
+      display: inline-block;
+      font: 600 12px/1.25 var(--code);
+      padding: 1px 6px;
+      border-radius: 3px;
+      color: var(--ink);
+    }
+
+    .legend-chip.algo {
+      background: rgba(246, 199, 0, 0.22);
+      border: 1.5px solid #1e1e1e;
+    }
+
+    .legend-chip.core {
+      background: rgba(29, 63, 154, 0.14);
+      border: 1.5px solid #1d3f9a;
+    }
+
+    .legend-chip.pack {
+      background: rgba(215, 38, 30, 0.14);
+      border: 1.5px solid #d7261e;
+    }
+
+    .legend-chip.tsp {
+      background: rgba(93, 99, 120, 0.12);
+      border: 1.5px dashed #5d6378;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      font: 700 11px/1.2 var(--sans);
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border: 2px solid var(--ink);
+      vertical-align: -1px;
+      margin-right: 4px;
+    }
+
+    /* 3. Guided step-by-step explanation + compact tech note */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .guide-box {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pi-box {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-left: 6px solid var(--yel);
+      padding: 9px 12px;
+      font: 400 13.5px/1.42 var(--sans);
+    }
+
+    .pi-box ul {
+      margin-top: 6px;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    ol.step-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font: 400 13px/1.4 var(--sans);
+    }
+
+    ol.step-list li strong {
+      font-weight: 700;
+    }
+
+    .detail-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .detail-item {
+      font: 400 13px/1.45 var(--sans);
+    }
+
+    code {
+      font: 600 11.5px/1.35 var(--code);
+      background: var(--paper);
+      border: 1px solid var(--ink);
+      padding: 0 4px;
+      color: var(--ink);
+    }
+
+    /* 4. Quiet, small source file footer */
+    .files-footer {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--neutral);
+      font: 400 11px/1.3 var(--sans);
+      color: var(--muted);
+    }
+
+    a.file-link {
+      font: 400 11px/1.3 var(--code);
+      color: var(--muted);
+      text-decoration: none;
+      background: var(--cream);
+      padding: 1px 5px;
+      border: 1px solid #d5d0c5;
+    }
+
+    a.file-link:hover {
+      color: var(--ink);
+      background: var(--yel);
+      border-color: var(--ink);
+    }
+
+    /* Comparison table */
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font: 400 12.5px/1.4 var(--sans);
+      border: 2px solid var(--ink);
+    }
+
+    .cmp-table th,
+    .cmp-table td {
+      border: 2px solid var(--ink);
+      padding: 8px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .cmp-table th {
+      background: var(--ink);
+      color: #ffffff;
+      font: 700 12px/1.2 var(--sans);
+    }
+
+    .cmp-table td:first-child {
+      font: 700 12px/1.3 var(--sans);
+      background: var(--cream);
+      white-space: nowrap;
+    }
+
+    footer.site-footer {
+      text-align: center;
+      padding: 16px 20px 24px;
+      font: 400 12px/1.4 var(--sans);
+      color: var(--muted);
+    }
+
+    .mermaid-wrap {
+      background: #faf9f5;
+      border: 2px solid var(--ink);
+      padding: 14px 12px;
+      overflow-x: auto;
+    }
+
+    .mermaid-wrap pre.mermaid,
+    .mermaid-wrap .mermaid {
+      display: flex;
+      justify-content: center;
+      font-family: var(--sans);
+    }
+
+    .mermaid-wrap svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .mermaid-wrap svg foreignObject {
+      overflow: visible;
+    }
+
+    @media (max-width: 740px) {
+      header.site-header {
+        padding: 12px 16px;
+      }
+
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .slide-card {
+        padding: 14px;
+      }
+
+      .bin-svg {
+        width: 96px;
+        height: 96px;
+      }
+
+      .cmp-table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header">
+    <div>
+      <h1 class="main-title">TUD Optimization Algorithms</h1>
+      <p class="subpage-subtitle">Packing rectangles into boxes...</p>
+    </div>
+    <nav class="header-nav">
+      <div class="slide-pager" aria-label="Slide navigation">
+        <button type="button" class="slide-pager-btn" id="prevSlideBtn" aria-label="Previous slide"
+          title="Previous slide (Left arrow)">←</button>
+        <span class="slide-pager-count" id="slideCounter">1 / 7</span>
+        <button type="button" class="slide-pager-btn" id="nextSlideBtn" aria-label="Next slide"
+          title="Next slide (Right arrow)">→</button>
+      </div>
+      <a href="demo.html" class="nav-btn primary">Live Demo ↗</a>
+      <a href="https://ktfish.github.io/projects.html" class="nav-btn">← Projects</a>
+    </nav>
+  </header>
+
+  <main class="content-container">
+    <div class="slides-list">
+
+      <!-- 0. GENERIC RUST ARCHITECTURE -->
+      <section class="slide-card" aria-label="Generic Rust Architecture">
+        <div class="slide-top">
+          <h2 class="slide-title">Generic Rust Architecture</h2>
+          <span class="badge">Trait Boundary</span>
+        </div>
+
+        <div class="visual-box">
+          <div class="visual-head">
+            <span>Trait Boundary Overview</span>
+            <div class="legend">
+              <span><i class="swatch" style="background:rgba(246,199,0,0.22);border-color:#1e1e1e"></i>Algorithms</span>
+              <span><i class="swatch" style="background:rgba(29,63,154,0.14);border-color:#1d3f9a"></i>Core
+                traits</span>
+              <span><i class="swatch" style="background:rgba(215,38,30,0.14);border-color:#d7261e"></i>Rectangle
+                packing</span>
+            </div>
+          </div>
+
+          <div class="mermaid-wrap">
+            <pre class="mermaid">
+flowchart LR
+  subgraph Algorithms["Algorithms"]
+    LS["<b>LocalSearch</b>"]
+    GR["<b>Greedy</b>"]
+  end
+
+  subgraph CoreTraits["Core Traits"]
+    Opt["<b>Optimizer</b>"]
+    Strat["<b>Neighborhood / Schedule / GreedyStrategy</b>"]
+    Move["<b>Move</b>"]
+    State["<b>State</b>"]
+    Problem["<b>Problem</b>"]
+  end
+
+  subgraph RectPacking["Rectangle Packing"]
+    PackStrat["<b>PackingNeighborhood</b>"]
+    PackMoves["<b>PackingMove</b>"]
+    PackState["<b>PackingState</b>"]
+    PackProb["<b>PackingProblem</b>"]
+  end
+
+  Algorithms --> CoreTraits
+  LS -.-> Opt
+  GR -.-> Opt
+
+  PackStrat -.-> Strat
+  PackMoves -.-> Move
+  PackState -.-> State
+  PackProb -.-> Problem
+
+  classDef yellow fill:#f6c70038,stroke:#1e1e1e,stroke-width:2px,rx:6,ry:6,color:#1e1e1e;
+  classDef blue fill:#1d3f9a24,stroke:#1d3f9a,stroke-width:2px,rx:6,ry:6,color:#1e1e1e;
+  classDef red fill:#d7261e24,stroke:#d7261e,stroke-width:2px,rx:6,ry:6,color:#1e1e1e;
+
+  class LS,GR yellow;
+  class Opt,Strat,Move,State,Problem blue;
+  class PackStrat,PackMoves,PackState,PackProb red;
+
+  style Algorithms fill:#f6c7001a,stroke:#1e1e1e,stroke-width:2px
+  style CoreTraits fill:#1d3f9a14,stroke:#1d3f9a,stroke-width:2px
+  style RectPacking fill:#d7261e14,stroke:#d7261e,stroke-width:2px
+            </pre>
+          </div>
+
+          <p class="visual-caption">
+            <strong>Idea:</strong> <span class="legend-chip algo">Algorithms</span> in <code>src/algorithms/</code> talk
+            only to <span class="legend-chip core">Core Traits</span> in <code>src/core/</code>, not to
+            <span class="legend-chip pack">Rectangle Packing</span>. Swapping neighborhoods, greedy rules, or even the
+            whole problem (e.g., <span class="legend-chip tsp">TSP</span> implementing <span class="legend-chip core">Core
+              Traits</span> analogously) requires zero changes in <span class="legend-chip algo">Algorithms</span>.
+          </p>
+        </div>
+
+        <div class="slide-foot">
+          <a class="file-link" href="../src/core/problem.rs">src/core/problem.rs</a>
+          <a class="file-link" href="../src/algorithms/local_search.rs">src/algorithms/local_search.rs</a>
+        </div>
+      </section>
+
+      <!-- 1. LOCAL SEARCH: GEOMETRY -->
+      <section class="slide-card" aria-label="Local Search: Geometry">
+        <div class="slide-top">
+          <h2 class="slide-title">Local Search: Geometry</h2>
+          <span class="badge">Steepest Descent</span>
+        </div>
+
+        <div class="intuition-bar">
+          <strong>Idea:</strong> Put every block in its own bin, then repeatedly move or rotate one block into a fuller
+          bin until no single move improves the score.
+        </div>
+
+        <div class="visual-box">
+          <div class="visual-head">
+            <span>Visual Walkthrough</span>
+            <div class="legend">
+              <span><i class="swatch" style="background:var(--neutral)"></i>Static block</span>
+              <span><i class="swatch" style="background:var(--yel);border-color:var(--blue)"></i>Relocated block</span>
+            </div>
+          </div>
+
+          <div class="bins-flow">
+            <div class="stage-group">
+              <span class="stage-title">1. Start (1 block per bin)</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <rect x="0" y="50" width="50" height="50" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="25" y="80" text-anchor="middle" font-size="14" font-weight="700" fill="#111111">#0</text>
+                  </svg>
+                  <span class="bin-label">Bin 0 (25%)</span>
+                </div>
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <rect x="0" y="60" width="50" height="40" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="25" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#111111">#1</text>
+                  </svg>
+                  <span class="bin-label">Bin 1 (20%)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <span class="flow-arrow-label">best Δ &lt; 0</span>
+              <span>→</span>
+            </div>
+
+            <div class="stage-group">
+              <span class="stage-title">2. Relocate #1 into Bin 0</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <rect x="0" y="50" width="50" height="50" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="25" y="80" text-anchor="middle" font-size="14" font-weight="700" fill="#111111">#0</text>
+                    <rect x="50" y="60" width="50" height="40" fill="#f6c700" stroke="#1d3f9a" stroke-width="3.5" />
+                    <text x="75" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#111111">#1</text>
+                  </svg>
+                  <span class="bin-label">Bin 0 (45%)</span>
+                </div>
+                <div class="bin-unit">
+                  <svg class="bin-svg ghost" viewBox="0 0 100 100"></svg>
+                  <span class="bin-label dim">Bin 1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="visual-caption">
+            Because Bin 1 is sparsest, <code>PackingMoveIter</code> tests moving <strong>#1</strong> first. Placing it
+            at <code>(50, 0)</code> in Bin 0 eliminates Bin 1 completely.
+          </p>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-box">
+            <ol class="step-list">
+              <li><strong>Initialize:</strong> Place each of the <em>N</em> rectangles into its own bin.</li>
+              <li><strong>Scan moves:</strong> Stream candidate <code>(bin, x, y, rotated)</code> placements, starting
+                with blocks from the sparsest bins.</li>
+              <li><strong>Evaluate:</strong> For each move, run <code>apply → objective → undo</code> to measure Δ.</li>
+              <li><strong>Commit:</strong> Apply the steepest negative-Δ move; stop when no improving move exists.</li>
+            </ol>
+          </div>
+          <div class="guide-box">
+            <div class="detail-stack">
+              <p class="detail-item"><strong>Why sparsest first?</strong> Emptying nearly-empty bins early drops the bin
+                count immediately.</p>
+              <p class="detail-item"><strong>Limitation:</strong> Moving one block at a time can get stuck when two
+                blocks need to swap places.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pi-box">
+          <strong>What is $\Delta$ (delta)?</strong>
+          $$\Delta = f(s_{\text{after}}) - f(s_{\text{before}}), \qquad f(s) = B - \sum_{b=1}^{B}
+          \left(\frac{\text{area}(b)}{L^2}\right)^2$$
+          Here $B$ is the number of active bins of size $L \times L$. Because we minimize $f(s)$, a negative $\Delta$
+          means improvement: emptying a bin drops $\Delta$ by roughly $1$, and packing into a fuller bin gives a small
+          negative $\Delta$. Steepest descent checks all candidate moves and picks the one with the largest drop
+          ($\Delta &lt; -10^{-9}$, ignoring tiny floating-point rounding noise near zero).
+          <br><br>
+          <strong>Design choice:</strong> How $\Delta$ is computed is not fixed by the algorithm:
+          <ul>
+            <li><strong>Current (<code>apply</code> → <code>objective</code> → <code>undo</code>):</strong>
+              <code>LocalSearch</code> measures $\Delta$ generically in place so <code>Move</code> stays free of
+              problem-specific math.
+            </li>
+            <li><strong>Alternative:</strong> A problem could compute $\Delta$ incrementally without mutating state, or
+              swap in a different surrogate score $f(s)$.</li>
+          </ul>
+        </div>
+
+        <div class="files-footer">
+          <span>Source:</span>
+          <a class="file-link" href="../src/algorithms/local_search.rs">src/algorithms/local_search.rs</a>
+          <a class="file-link"
+            href="../src/problems/rectangle_packing/moves.rs">src/problems/rectangle_packing/moves.rs</a>
+          <a class="file-link"
+            href="../src/problems/rectangle_packing/neighborhood.rs">src/problems/rectangle_packing/neighborhood.rs</a>
+        </div>
+      </section>
+
+      <!-- 2. LOCAL SEARCH: PERMUTATION -->
+      <section class="slide-card" aria-label="Local Search: Permutation">
+        <div class="slide-top">
+          <h2 class="slide-title">Local Search: Permutation</h2>
+          <span class="badge">Order Space</span>
+        </div>
+
+        <div class="intuition-bar">
+          <strong>Idea:</strong> Instead of nudging <code>(x, y)</code> coordinates, search over the <em>insertion
+            order</em> <strong>π</strong> of the blocks. A deterministic decoder packs <strong>π</strong> left-to-right,
+          so every state is automatically valid and overlap-free.
+        </div>
+
+        <div class="pi-box">
+          <strong>What is π ordering?</strong> <strong>π</strong> (pi) is simply a list of rectangle IDs, like
+          <code>[#0, #1, #2]</code>, that decides <em>which block gets placed first, second, third</em>. It stores no
+          <code>(x, y)</code> coordinates at all. Changing <strong>π</strong> changes who claims the best corner of Bin
+          0 first, and the Best-Fit Extreme-Point decoder deterministically builds a valid, overlap-free layout from
+          that order.
+        </div>
+
+        <div class="visual-box">
+          <div class="visual-head">
+            <span>Visual Walkthrough: Why Order Matters</span>
+            <div class="legend">
+              <span><i class="swatch" style="background:var(--neutral)"></i>Placed in order</span>
+              <span><i class="swatch" style="background:var(--yel);border-color:var(--blue)"></i>Swapped in π</span>
+            </div>
+          </div>
+
+          <div class="bins-flow">
+            <div class="stage-group">
+              <span class="stage-title">1. Current order π → Decode</span>
+              <div class="perm-strip">
+                <span>π =</span>
+                <span class="perm-chip">#0</span>
+                <span class="perm-chip swapped">#1</span>
+                <span class="perm-chip swapped">#2</span>
+              </div>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <!-- #0: 50x65 at (0,0) -> svg y=35..100 -->
+                    <rect x="0" y="35" width="50" height="65" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="25" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#0</text>
+                    <!-- #1: 40x45 at (50,0) -> svg y=55..100 -->
+                    <rect x="50" y="55" width="40" height="45" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="70" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#1</text>
+                  </svg>
+                  <span class="bin-label">Bin 0</span>
+                </div>
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <!-- #2: 60x50 doesn't fit in Bin 0 -> Bin 1 -->
+                    <rect x="0" y="50" width="60" height="50" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="30" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#2</text>
+                  </svg>
+                  <span class="bin-label">Bin 1 (2 bins!)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <span class="flow-arrow-label">swap #1 ↔ #2</span>
+              <span>→</span>
+            </div>
+
+            <div class="stage-group">
+              <span class="stage-title">2. New order π' → Re-decode</span>
+              <div class="perm-strip">
+                <span>π' =</span>
+                <span class="perm-chip">#0</span>
+                <span class="perm-chip swapped">#2</span>
+                <span class="perm-chip swapped">#1</span>
+              </div>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <!-- #0: 50x65 at (0,0) -->
+                    <rect x="0" y="35" width="50" height="65" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="25" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#0</text>
+                    <!-- #2 rotated: 50x60 at (50,0) -> svg y=40..100 -->
+                    <rect x="50" y="40" width="50" height="60" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="75" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#2</text>
+                    <!-- #1 rotated: 45x40 at (50,60) -> svg y=0..40 -->
+                    <rect x="50" y="0" width="45" height="40" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="72" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#1</text>
+                  </svg>
+                  <span class="bin-label">Bin 0 (1 bin!)</span>
+                </div>
+                <div class="bin-unit">
+                  <svg class="bin-svg ghost" viewBox="0 0 100 100"></svg>
+                  <span class="bin-label dim">Bin 1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="visual-caption">
+            In <strong>π = [#0, #1, #2]</strong>, placing <strong>#1</strong> (40×45) early fragments Bin 0 so
+            <strong>#2</strong> (60×50) no longer fits and opens Bin 1. Swapping <strong>#1 ↔ #2</strong> lets the
+            decoder rotate and pack <strong>#2</strong> first, leaving room for <strong>#1</strong> above it (cutting 2
+            bins to 1).
+          </p>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-box">
+            <ol class="step-list">
+              <li><strong>State is an order:</strong> Start with permutation <strong>π</strong> sorted by area
+                descending.</li>
+              <li><strong>Decode π → bins:</strong> Walk <strong>π</strong> left-to-right; place each block at the
+                Best-Fit Extreme Point in the fullest active bin that fits (trying 0° and 90°).</li>
+              <li><strong>Neighbor move:</strong> Pick a block stuck in a sparse bin and swap its position in
+                <strong>π</strong> with an earlier or fuller-bin block.
+              </li>
+              <li><strong>Evaluate &amp; undo:</strong> Re-decode <strong>π'</strong> to score it. If worse,
+                <code>undo()</code> restores the cached <code>prev_decoded_state</code> in <em>O(1)</em>.
+              </li>
+            </ol>
+          </div>
+          <div class="guide-box">
+            <div class="detail-stack">
+              <p class="detail-item"><strong>Why is it always valid?</strong> For every block in <strong>π</strong>, <a
+                  class="file-link"
+                  href="../src/problems/rectangle_packing/permutation_neighborhood.rs#L69"><code>decode_permutation</code></a>
+                checks <code>is_valid_placement</code> (bin bounds + zero overlap) before placing it; if no active bin
+                fits, it opens a fresh empty bin at <code>(0, 0)</code>.</p>
+              <p class="detail-item"><strong>Why search over π?</strong> One swap in <strong>π</strong> can cascade into
+                a completely different layout without ever creating overlaps or out-of-bounds blocks.</p>
+              <p class="detail-item"><strong>Cost:</strong> Every candidate move must re-run
+                <code>decode_permutation</code>, so moves are capped (<code>max_moves = 40</code>).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="files-footer">
+          <span>Source:</span>
+          <a class="file-link" href="../src/algorithms/local_search.rs">src/algorithms/local_search.rs</a>
+          <a class="file-link"
+            href="../src/problems/rectangle_packing/permutation_neighborhood.rs">src/problems/rectangle_packing/permutation_neighborhood.rs</a>
+          <a class="file-link"
+            href="../src/problems/rectangle_packing/permutation_neighborhood.rs#L69">decode_permutation (decoder)</a>
+        </div>
+      </section>
+
+      <!-- 3. LOCAL SEARCH: CONTROLLED OVERLAP -->
+      <section class="slide-card" aria-label="Local Search: Controlled Overlap">
+        <div class="slide-top">
+          <h2 class="slide-title">Local Search: Controlled Overlap</h2>
+          <span class="badge phased">Phased Relaxation</span>
+        </div>
+
+        <div class="intuition-bar">
+          <strong>Idea:</strong> If blocks block each other from sliding into better spots, temporarily allow a small
+          amount of overlap so they can "tunnel" past bottlenecks, then tighten the overlap limit to zero.
+        </div>
+
+        <div class="visual-box">
+          <div class="visual-head">
+            <span>Visual Walkthrough</span>
+            <div class="legend">
+              <span><i class="swatch" style="background:var(--neutral)"></i>Static</span>
+              <span><i class="swatch" style="background:var(--yel);border-color:var(--blue)"></i>Moved</span>
+              <span><i class="swatch" style="background:var(--red)"></i>Penalized overlap</span>
+            </div>
+          </div>
+
+          <div class="bins-flow">
+            <div class="stage-group">
+              <span class="stage-title">1. Relax (θ &gt; 0)</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <!-- #0: constant 50x60 at (0, 40) -->
+                    <rect x="0" y="40" width="50" height="60" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="20" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#0</text>
+                    <!-- #1: constant 50x40 at (25, 30) -->
+                    <rect x="25" y="30" width="50" height="40" fill="#f6c700" fill-opacity="0.75" stroke="#1d3f9a"
+                      stroke-width="3" />
+                    <text x="58" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#1</text>
+                    <!-- overlap region: 25x30 at (25, 40) -->
+                    <rect x="25" y="40" width="25" height="30" fill="#d7261e" fill-opacity="0.65" stroke="#111111"
+                      stroke-width="1.5" />
+                  </svg>
+                  <span class="bin-label">overlap ≤ θ</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <span class="flow-arrow-label">tighten θ</span>
+              <span>→</span>
+            </div>
+
+            <div class="stage-group">
+              <span class="stage-title">2. Tighten &amp; Slide</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <!-- #0: constant 50x60 at (0, 40) -->
+                    <rect x="0" y="40" width="50" height="60" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="25" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#0</text>
+                    <!-- #1: constant 50x40 at (20, 10) -->
+                    <rect x="20" y="10" width="50" height="40" fill="#f6c700" fill-opacity="0.75" stroke="#1d3f9a"
+                      stroke-width="3" />
+                    <text x="45" y="32" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#1</text>
+                    <!-- smaller overlap region: 30x10 at (20, 40) -->
+                    <rect x="20" y="40" width="30" height="10" fill="#d7261e" fill-opacity="0.65" stroke="#111111"
+                      stroke-width="1.5" />
+                  </svg>
+                  <span class="bin-label">smaller overlap</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <span class="flow-arrow-label">repair()</span>
+              <span>→</span>
+            </div>
+
+            <div class="stage-group">
+              <span class="stage-title">3. Valid Packing</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <!-- #0: constant 50x60 at (0, 40) -->
+                    <rect x="0" y="40" width="50" height="60" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="25" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#0</text>
+                    <!-- #1: constant 50x40 at (0, 0) -->
+                    <rect x="0" y="0" width="50" height="40" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="25" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#1</text>
+                  </svg>
+                  <span class="bin-label">0 overlap</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="visual-caption">
+            During early phases, red overlap is allowed up to threshold <strong>θ</strong> with penalty
+            <strong>λ</strong>. As <strong>θ → 0</strong>, blocks settle into clean positions, and <code>repair()</code>
+            resolves any remaining collision.
+          </p>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-box">
+            <ol class="step-list">
+              <li><strong>Relaxed phase:</strong> Run steepest descent where moves may overlap up to threshold
+                <strong>θ</strong>, paying penalty <strong>λ</strong>.
+              </li>
+              <li><strong>Tighten schedule:</strong> Reduce <strong>θ → 0</strong> across phases so overlaps are
+                gradually squeezed out.</li>
+              <li><strong>Terminal repair:</strong> Call <code>schedule.repair()</code> after the final phase to
+                guarantee a 100% feasible packing.</li>
+            </ol>
+          </div>
+          <div class="guide-box">
+            <div class="detail-stack">
+              <p class="detail-item"><strong>Why phased?</strong> Escapes geometric local optima that trap standard
+                <code>LocalSearch</code>.
+              </p>
+              <p class="detail-item"><strong>Clean separation:</strong> <code>PhasedLocalSearch</code> stays
+                domain-agnostic; <code>OverlapSchedule</code> owns <strong>θ</strong>, <strong>λ</strong>, and
+                <code>repair()</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="files-footer">
+          <span>Source:</span>
+          <a class="file-link" href="../src/algorithms/local_search.rs">src/algorithms/local_search.rs</a>
+          <a class="file-link"
+            href="../src/problems/rectangle_packing/overlap_neighborhood.rs">src/problems/rectangle_packing/overlap_neighborhood.rs</a>
+        </div>
+      </section>
+
+      <!-- 4. GREEDY: AREA DECREASING -->
+      <section class="slide-card" aria-label="Greedy: Area Decreasing">
+        <div class="slide-top">
+          <h2 class="slide-title">Greedy: Area Decreasing</h2>
+          <span class="badge greedy">Best-Fit EP</span>
+        </div>
+
+        <div class="intuition-bar greedy">
+          <strong>Idea:</strong> Pack the largest blocks first while bins are wide open, then tuck smaller blocks into
+          the leftover corners in one single pass with no backtracking.
+        </div>
+
+        <div class="visual-box">
+          <div class="visual-head">
+            <span>Visual Walkthrough</span>
+            <div class="legend">
+              <span><i class="swatch" style="background:var(--neutral)"></i>Committed</span>
+              <span><i class="swatch" style="background:var(--yel);border-color:var(--blue)"></i>New block</span>
+              <span><i class="swatch" style="background:var(--red)"></i>Extreme Point</span>
+            </div>
+          </div>
+
+          <div class="bins-flow">
+            <div class="stage-group">
+              <span class="stage-title">1. Empty (0 bins)</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <circle cx="7" cy="93" r="6" fill="#d7261e" stroke="#111111" stroke-width="2" />
+                  </svg>
+                  <span class="bin-label">EP: (0, 0)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <span class="flow-arrow-label">largest #0</span>
+              <span>→</span>
+            </div>
+
+            <div class="stage-group">
+              <span class="stage-title">2. Place #0 → new EPs</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <rect x="0" y="45" width="55" height="55" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="27" y="77" text-anchor="middle" font-size="14" font-weight="700" fill="#111111">#0</text>
+                    <circle cx="55" cy="94" r="5" fill="#d7261e" stroke="#111111" stroke-width="1.5" />
+                    <circle cx="6" cy="45" r="5" fill="#d7261e" stroke="#111111" stroke-width="1.5" />
+                  </svg>
+                  <span class="bin-label">2 EPs open</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <span class="flow-arrow-label">best-fit #1</span>
+              <span>→</span>
+            </div>
+
+            <div class="stage-group">
+              <span class="stage-title">3. Commit #1 at EP</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <rect x="0" y="45" width="55" height="55" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="27" y="77" text-anchor="middle" font-size="14" font-weight="700" fill="#111111">#0</text>
+                    <rect x="55" y="55" width="45" height="45" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="77" y="82" text-anchor="middle" font-size="14" font-weight="700" fill="#111111">#1</text>
+                    <circle cx="55" cy="45" r="5" fill="#d7261e" stroke="#111111" stroke-width="1.5" />
+                    <circle cx="6" cy="45" r="5" fill="#d7261e" stroke="#111111" stroke-width="1.5" />
+                  </svg>
+                  <span class="bin-label">never moves</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="visual-caption">
+            Each placed block generates new <strong>Extreme Points</strong> (red dots) at its top-left and bottom-right
+            corners. Block <strong>#1</strong> picks the active bin &amp; EP that leaves the least residual free area.
+          </p>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-box">
+            <ol class="step-list">
+              <li><strong>Sort once:</strong> Order blocks by area descending (ties broken by max side).</li>
+              <li><strong>Start empty:</strong> Begin from <code>Problem::empty_state()</code> with 0 bins.</li>
+              <li><strong>Best-Fit EP:</strong> For each block, test Extreme Points across active bins (0° &amp; 90°)
+                and commit to the fullest bin that fits.</li>
+              <li><strong>Fallback:</strong> Open a new bin only if no active bin has room.</li>
+            </ol>
+          </div>
+          <div class="guide-box">
+            <div class="detail-stack">
+              <p class="detail-item"><strong>Speed:</strong> Zero <code>undo()</code> overhead; builds the solution in
+                one fast pass.</p>
+              <p class="detail-item"><strong>Tradeoff:</strong> Once committed, a block never moves, even if a later
+                block would pack better elsewhere.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="files-footer">
+          <span>Source:</span>
+          <a class="file-link" href="../src/algorithms/greedy.rs">src/algorithms/greedy.rs</a>
+          <a class="file-link"
+            href="../src/problems/rectangle_packing/greedy_strategies.rs">src/problems/rectangle_packing/greedy_strategies.rs</a>
+        </div>
+      </section>
+
+      <!-- 5. GREEDY: PERIMETER / ASPECT -->
+      <section class="slide-card" aria-label="Greedy: Perimeter / Aspect">
+        <div class="slide-top">
+          <h2 class="slide-title">Greedy: Perimeter / Aspect</h2>
+          <span class="badge greedy">Bottom-Left</span>
+        </div>
+
+        <div class="intuition-bar greedy">
+          <strong>Idea:</strong> Long, skinny blocks are hardest to fit once bins fragment. Sort by perimeter so awkward
+          shapes go in first, dropping each into the lowest Bottom-Left <code>(y, x)</code> slot.
+        </div>
+
+        <div class="visual-box">
+          <div class="visual-head">
+            <span>Visual Walkthrough</span>
+            <div class="legend">
+              <span><i class="swatch" style="background:var(--neutral)"></i>Committed</span>
+              <span><i class="swatch" style="background:var(--yel);border-color:var(--blue)"></i>Next block</span>
+            </div>
+          </div>
+
+          <div class="bins-flow">
+            <div class="stage-group">
+              <span class="stage-title">1. Long #0 first</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <rect x="0" y="80" width="90" height="20" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="45" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#0</text>
+                  </svg>
+                  <span class="bin-label">bottom edge</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <span class="flow-arrow-label">min (y, x)</span>
+              <span>→</span>
+            </div>
+
+            <div class="stage-group">
+              <span class="stage-title">2. #1 drops to lowest y</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <rect x="0" y="80" width="90" height="20" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="45" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#0</text>
+                    <rect x="0" y="45" width="45" height="35" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="22" y="67" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#1</text>
+                  </svg>
+                  <span class="bin-label">first-fit bin</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flow-arrow">
+              <span class="flow-arrow-label">min (y, x)</span>
+              <span>→</span>
+            </div>
+
+            <div class="stage-group">
+              <span class="stage-title">3. #2 fills next slot</span>
+              <div class="stage-bins">
+                <div class="bin-unit">
+                  <svg class="bin-svg" viewBox="0 0 100 100">
+                    <rect x="0" y="80" width="90" height="20" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="45" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#0</text>
+                    <rect x="0" y="45" width="45" height="35" fill="#e5e2dc" stroke="#111111" stroke-width="2.5" />
+                    <text x="22" y="67" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#1</text>
+                    <rect x="45" y="50" width="45" height="30" fill="#f6c700" stroke="#1d3f9a" stroke-width="3" />
+                    <text x="67" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#111111">#2</text>
+                  </svg>
+                  <span class="bin-label">compact base</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="visual-caption">
+            High-perimeter <strong>#0</strong> claims the floor before bins fragment; subsequent blocks scan bins in
+            order (First-Fit) and settle at the lowest <code>(y, x)</code> corner.
+          </p>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-box">
+            <ol class="step-list">
+              <li><strong>Sort once:</strong> Order blocks descending by perimeter <code>w + h</code> (ties by aspect
+                ratio).</li>
+              <li><strong>Start empty:</strong> Begin from <code>Problem::empty_state()</code> with 0 bins.</li>
+              <li><strong>First-Fit Bottom-Left:</strong> Scan active bins in index order and place at the lowest
+                <code>(y, x)</code> coordinate that fits.
+              </li>
+            </ol>
+          </div>
+          <div class="guide-box">
+            <div class="detail-stack">
+              <p class="detail-item"><strong>Exact tie-breaking:</strong> Compares aspect ratios via integer
+                cross-multiplication (<code>max_a * min_b</code>) with no float division.</p>
+              <p class="detail-item"><strong>Tradeoff:</strong> First-Fit can leave small gaps in earlier bins compared
+                to Best-Fit.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="files-footer">
+          <span>Source:</span>
+          <a class="file-link" href="../src/algorithms/greedy.rs">src/algorithms/greedy.rs</a>
+          <a class="file-link"
+            href="../src/problems/rectangle_packing/greedy_strategies.rs">src/problems/rectangle_packing/greedy_strategies.rs</a>
+        </div>
+      </section>
+
+      <!-- 6. COMPARISON BLOCK -->
+      <section class="slide-card" aria-label="Algorithm Comparison">
+        <div class="slide-top">
+          <h2 class="slide-title">How They Differ</h2>
+        </div>
+
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>Core Driver</th>
+              <th>Start State</th>
+              <th>Search / Step Space</th>
+              <th>Revision</th>
+              <th>Key Tradeoff</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>LS: Geometry</td>
+              <td><code>LocalSearch</code></td>
+              <td>N bins (1 block each)</td>
+              <td>Direct <code>(bin, x, y, rot)</code> moves</td>
+              <td>Yes (<code>apply</code>/<code>undo</code>)</td>
+              <td>Simple &amp; direct; can stall in local optima</td>
+            </tr>
+            <tr>
+              <td>LS: Permutation</td>
+              <td><code>LocalSearch</code></td>
+              <td>Initial order π</td>
+              <td>Swap <code>(i, j)</code> + EP decoder</td>
+              <td>Yes (<em>O(1)</em> cached undo)</td>
+              <td>Always feasible; each eval re-decodes π</td>
+            </tr>
+            <tr>
+              <td>LS: Overlap</td>
+              <td><code>PhasedLocalSearch</code></td>
+              <td>N bins (1 block each)</td>
+              <td>Phased θ relaxation + <code>repair()</code></td>
+              <td>Yes (multi-phase)</td>
+              <td>Escapes local optima; higher compute cost</td>
+            </tr>
+            <tr>
+              <td>Greedy: Area</td>
+              <td><code>Greedy</code></td>
+              <td>0 bins (<code>empty_state</code>)</td>
+              <td>Area desc + Best-Fit EP</td>
+              <td>None (single pass)</td>
+              <td>Very fast; no backtracking after commit</td>
+            </tr>
+            <tr>
+              <td>Greedy: Perim</td>
+              <td><code>Greedy</code></td>
+              <td>0 bins (<code>empty_state</code>)</td>
+              <td>Perimeter desc + Bottom-Left</td>
+              <td>None (single pass)</td>
+              <td>Handles skinny blocks well; First-Fit only</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>TUD Optimization Algorithms</p>
+  </footer>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'loose',
+      look: 'classic',
+      theme: 'neutral',
+      themeVariables: {
+        background: '#faf9f5',
+        primaryColor: '#ffffff',
+        primaryBorderColor: '#1e1e1e',
+        primaryTextColor: '#1e1e1e',
+        lineColor: '#1e1e1e',
+        fontSize: '15px',
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif"
+      },
+      flowchart: {
+        htmlLabels: true,
+        curve: 'basis',
+        nodeSpacing: 16,
+        rankSpacing: 60,
+        padding: 14,
+        subGraphTitleMargin: {
+          top: 6,
+          bottom: 10
+        }
+      }
+    });
+  </script>
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll('.slide-card'));
+      const prevBtn = document.getElementById('prevSlideBtn');
+      const nextBtn = document.getElementById('nextSlideBtn');
+      const counter = document.getElementById('slideCounter');
+      if (!slides.length || !prevBtn || !nextBtn || !counter) return;
+
+      let current = 0;
+
+      function updateUI(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((s, i) => s.classList.toggle('is-active', i === current));
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+      }
+
+      function goToSlide(index) {
+        const clamped = Math.max(0, Math.min(slides.length - 1, index));
+        updateUI(clamped);
+        slides[clamped].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      prevBtn.addEventListener('click', () => goToSlide(current - 1));
+      nextBtn.addEventListener('click', () => goToSlide(current + 1));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          goToSlide(current + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goToSlide(current - 1);
+        }
+      });
+
+      const observer = new IntersectionObserver((entries) => {
+        const visible = entries
+          .filter((en) => en.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) {
+          const idx = slides.indexOf(visible.target);
+          if (idx !== -1) updateUI(idx);
+        }
+      }, { threshold: [0.35, 0.65] });
+
+      slides.forEach((s) => observer.observe(s));
+      updateUI(0);
+    })();
+  </script>
+</body>
+
+</html>
