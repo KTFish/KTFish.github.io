@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 270" width="460" height="270" role="img" aria-label="Happy Ferris the Rust crab holding two Mondrian squares, one blue and one yellow">
+  <defs>
+    <linearGradient id="ferrisBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F79400" />
+      <stop offset="55%" stop-color="#F25600" />
+      <stop offset="100%" stop-color="#E64100" />
+    </linearGradient>
+    <linearGradient id="ferrisClaw" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DC3800" />
+      <stop offset="100%" stop-color="#F25600" />
+    </linearGradient>
+  </defs>
+
+  <!-- Inner/Back Legs (darker rust) -->
+  <path d="M 114 198 L 136 250 L 122 212 Z" fill="#9E2A00" />
+  <path d="M 346 198 L 324 250 L 338 212 Z" fill="#9E2A00" />
+
+  <!-- Under-belly shadow rim -->
+  <path d="M 104 202 Q 230 236 356 202 L 348 214 Q 230 248 112 214 Z" fill="#A62D00" />
+
+  <!-- Outer/Front Legs -->
+  <path d="M 108 188 L 76 216 L 128 262 L 96 218 L 120 198 Z" fill="#E64100" />
+  <path d="M 352 188 L 384 216 L 332 262 L 364 218 L 340 198 Z" fill="#E64100" />
+
+  <!-- Left Arm & Back Pincer (behind Blue Square) -->
+  <path d="M 116 184 Q 76 176 58 148 Q 34 132 36 102 Q 38 86 48 80 Q 44 108 62 122 L 74 142 Q 88 162 124 170 Z" fill="url(#ferrisClaw)" />
+
+  <!-- Right Arm & Back Pincer (behind Yellow Square) -->
+  <path d="M 344 184 Q 384 176 402 148 Q 426 132 424 102 Q 422 86 412 80 Q 416 108 398 122 L 386 142 Q 372 162 336 170 Z" fill="url(#ferrisClaw)" />
+
+  <!-- Left Mondrian Square (Blue) -->
+  <g transform="translate(64, 72) rotate(-10)">
+    <rect x="-34" y="-34" width="68" height="68" fill="#0057B8" stroke="#111111" stroke-width="5.5" stroke-linejoin="miter" />
+    <line x1="-34" y1="14" x2="34" y2="14" stroke="#111111" stroke-width="4.5" />
+    <line x1="12" y1="-34" x2="12" y2="34" stroke="#111111" stroke-width="4.5" />
+    <rect x="14.5" y="16.5" width="17" height="15" fill="#F4F4F0" />
+  </g>
+
+  <!-- Right Mondrian Square (Yellow) -->
+  <g transform="translate(396, 72) rotate(10)">
+    <rect x="-34" y="-34" width="68" height="68" fill="#FFD100" stroke="#111111" stroke-width="5.5" stroke-linejoin="miter" />
+    <line x1="-34" y1="-12" x2="34" y2="-12" stroke="#111111" stroke-width="4.5" />
+    <line x1="-14" y1="-34" x2="-14" y2="34" stroke="#111111" stroke-width="4.5" />
+    <rect x="-31.5" y="-31.5" width="15" height="17" fill="#F4F4F0" />
+  </g>
+
+  <!-- Left Front Pincer & Palm (in front of Blue Square, gripping it) -->
+  <path d="M 52 138 Q 44 126 52 114 Q 68 112 72 90 Q 76 108 74 124 Q 72 138 58 144 Z" fill="#F25600" stroke="#B72B00" stroke-width="1.5" stroke-linejoin="round" />
+
+  <!-- Right Front Pincer & Palm (in front of Yellow Square, gripping it) -->
+  <path d="M 408 138 Q 416 126 408 114 Q 392 112 388 90 Q 384 108 386 124 Q 388 138 402 144 Z" fill="#F25600" stroke="#B72B00" stroke-width="1.5" stroke-linejoin="round" />
+
+  <!-- Wide Ferris Spiky Carapace Body (uncompressed horizontal proportions) -->
+  <path d="M 104 202
+           Q 92 190 88 184 Q 86 179 94 177 L 106 174
+           Q 96 162 94 157 Q 93 152 101 151 L 114 150
+           Q 106 137 107 132 Q 108 127 116 127 L 130 129
+           Q 126 115 129 110 Q 132 106 140 108 L 154 114
+           Q 154 100 158 96 Q 162 92 170 96 L 182 105
+           Q 188 91 193 88 Q 198 85 204 91 L 214 102
+           Q 224 88 230 87 Q 236 88 246 102 L 256 91
+           Q 262 85 267 88 Q 272 91 278 105 L 290 96
+           Q 298 92 302 96 Q 306 100 306 114 L 320 108
+           Q 328 106 331 110 Q 334 115 330 129 L 344 127
+           Q 352 127 353 132 Q 354 137 346 150 L 359 151
+           Q 367 152 366 157 Q 364 162 354 174 L 366 177
+           Q 374 179 372 184 Q 368 190 356 202
+           Q 230 236 104 202 Z"
+        fill="url(#ferrisBody)" />
+
+  <!-- Ferris Eyes -->
+  <g>
+    <!-- Left Eye -->
+    <ellipse cx="195" cy="176" rx="15" ry="18" fill="#0B0B0B" />
+    <ellipse cx="189" cy="169" rx="6" ry="8" fill="#FFFFFF" />
+
+    <!-- Right Eye -->
+    <ellipse cx="265" cy="176" rx="15" ry="18" fill="#0B0B0B" />
+    <ellipse cx="259" cy="169" rx="6" ry="8" fill="#FFFFFF" />
+  </g>
+
+  <!-- Happy Smile -->
+  <path d="M 210 198 Q 230 215 250 198" fill="none" stroke="#0B0B0B" stroke-width="5.5" stroke-linecap="round" />
+</svg>

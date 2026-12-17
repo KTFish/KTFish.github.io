@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alpine Descent — Hack Apertus Basel</title>
+  <link rel="icon" href="../../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@400;600&family=Patrick+Hand&display=swap"
+    rel="stylesheet">
+
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --paper: #fbf9f4;
+      --paper-card: #ffffff;
+      --muted: #555555;
+      --accent-red: #e03131;
+      --highlight: #fee2e2;
+      --warm-hover: #fff9db;
+      --gray-surface: #f5f3ee;
+      --border-sketch: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      --card-sketch: 255px 16px 225px 16px / 16px 225px 16px 255px;
+      --pill-sketch: 255px 12px 225px 14px / 14px 225px 12px 255px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        radial-gradient(#d4cfc3 1.2px, transparent 1.2px),
+        radial-gradient(#e5dfd3 1px, #fbf9f4 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+
+    #stage {
+      width: 1600px;
+      height: 900px;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      margin-left: -800px;
+      margin-top: -450px;
+      transform-origin: center center;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      border-radius: var(--border-sketch);
+      box-shadow: 0 12px 48px rgba(26, 26, 26, 0.08);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1600px;
+      height: 900px;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.25s ease-out;
+      padding: 48px 64px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 16px;
+      border-bottom: 2px dashed #d1c7b7;
+    }
+
+    .slide-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slide-title {
+      font-family: 'Caveat', cursive;
+      font-size: 52px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .slide-subtitle {
+      font-size: 24px;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    .slide-content {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0 12px;
+    }
+
+    .clean-card {
+      background: var(--paper-card);
+      border: 2px solid var(--ink);
+      border-radius: var(--card-sketch);
+      padding: 24px 28px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .clean-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border: 1.5px solid var(--ink);
+      border-radius: var(--pill-sketch);
+      display: inline-block;
+      background: #ffffff;
+    }
+
+    .tech-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      background: #ffffff;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid #d1c7b7;
+      color: var(--ink);
+    }
+
+    @keyframes card-wobble {
+      0% {
+        transform: rotate(0deg) scale(1);
+      }
+
+      20% {
+        transform: rotate(-1.6deg) scale(1.015);
+      }
+
+      45% {
+        transform: rotate(1.4deg) scale(1.015);
+      }
+
+      70% {
+        transform: rotate(-0.8deg) scale(1.01);
+      }
+
+      88% {
+        transform: rotate(0.4deg) scale(1.005);
+      }
+
+      100% {
+        transform: rotate(0deg) scale(1.01);
+      }
+    }
+
+    .flip-card {
+      perspective: 1200px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .flip-card:hover {
+      animation: card-wobble 0.45s ease-in-out forwards;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .flip-face-back {
+      transform: rotateY(180deg);
+    }
+
+    .flip-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .pros-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 15.5px;
+      line-height: 1.25;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .pros-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+
+    .pros-plus {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: var(--accent-red);
+      flex-shrink: 0;
+    }
+
+    #indicator {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: #ffffff;
+      padding: 6px 24px;
+      border: 2px solid var(--ink);
+      border-radius: var(--pill-sketch);
+      box-shadow: 2px 2px 0 var(--ink);
+      z-index: 100;
+    }
+
+    .slide-num-btn {
+      font-family: 'Caveat', cursive;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 10px;
+      border-radius: 50%;
+      transition: color 0.15s ease;
+      position: relative;
+    }
+
+    .slide-num-btn:hover {
+      color: var(--ink);
+    }
+
+    .slide-num-btn.active {
+      color: var(--accent-red);
+    }
+
+    .slide-num-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 0px;
+      width: calc(100% - 4px);
+      height: 100%;
+      border: 2px solid var(--accent-red);
+      border-radius: 60% 40% 70% 30% / 40% 60% 30% 70%;
+      pointer-events: none;
+    }
+
+    .nav-hint {
+      font-size: 15px;
+      color: var(--muted);
+      margin-left: 8px;
+      border-left: 1px solid #d1c7b7;
+      padding-left: 14px;
+    }
+
+    .back-projects-btn {
+      position: absolute;
+      bottom: 20px;
+      left: 24px;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 20px;
+      color: var(--ink);
+      text-decoration: none;
+      background: #ffffff;
+      padding: 8px 18px;
+      border: 2px solid var(--ink);
+      border-radius: var(--pill-sketch);
+      box-shadow: 2px 2px 0 var(--ink);
+      z-index: 100;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .back-projects-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+      background: var(--warm-hover);
+    }
+
+    .back-projects-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .sketch-btn {
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 18px;
+      background: var(--paper-card);
+      border: 2px solid var(--ink);
+      border-radius: var(--border-sketch);
+      padding: 6px 16px;
+      cursor: pointer;
+      box-shadow: 2px 3px 0 var(--ink);
+      transition: all 0.15s ease;
+      color: var(--ink);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sketch-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 4px 0 var(--ink);
+      background: var(--warm-hover);
+    }
+
+    .sketch-btn:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .sketch-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .sketch-btn.primary {
+      background: var(--highlight);
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+      font-weight: bold;
+    }
+
+    /* =================================================================== */
+    /* SLIDE 2: STORY WALKTHROUGH (Jev -> Kev Qwen -> Kev Apertus)         */
+    /* =================================================================== */
+    #slide-2 {
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    #slide-2 .story-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 24px;
+      min-height: 0;
+      align-items: center;
+      margin: 18px 0 10px;
+    }
+
+    #slide-2 .story-figure {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #slide-2 .story-figure svg {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      display: block;
+      overflow: hidden;
+    }
+
+    #slide-2 .story-aside {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    #slide-2 .story-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px 20px;
+      background: var(--paper-card);
+      border: 2px solid var(--ink);
+      border-radius: var(--card-sketch);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    #slide-2 .story-hint-box {
+      background: var(--gray-surface);
+      border: 1.5px dashed #a8a49b;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    #slide-2 .story-panel .k {
+      align-self: flex-start;
+      background: var(--highlight);
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+    }
+
+    #slide-2 .story-panel h2 {
+      font-family: 'Caveat', cursive;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--ink);
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    #slide-2 .story-panel .story-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 19px;
+      line-height: 1.35;
+      text-wrap: pretty;
+    }
+
+    #slide-2 .story-panel > * {
+      transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out);
+    }
+
+    #slide-2 .story-panel.out > * {
+      opacity: 0;
+      transform: translateY(-4px);
+      transition-duration: 140ms;
+      transition-delay: 0ms !important;
+    }
+
+    #slide-2 .story-panel.pre > * {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: none;
+    }
+
+    #slide-2 .story-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    #slide-2 .story-prog {
+      flex: 1;
+      display: flex;
+      gap: 6px;
+      min-width: 100px;
+    }
+
+    #slide-2 .story-prog button {
+      flex: 1;
+      border: 0;
+      padding: 0;
+      min-height: 36px;
+      background: none;
+      position: relative;
+      cursor: pointer;
+    }
+
+    #slide-2 .story-prog button::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 4px;
+      margin-top: -2px;
+      background: #d1c7b7;
+      border-radius: 2px;
+    }
+
+    #slide-2 .story-prog button i {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 4px;
+      margin-top: -2px;
+      background: var(--ink);
+      border-radius: 2px;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 380ms var(--ease-out), background-color 200ms ease;
+    }
+
+    #slide-2 .story-prog button.done i {
+      transform: scaleX(1);
+    }
+
+    #slide-2 .story-prog button.on i {
+      transform: scaleX(1);
+      background: var(--accent-red);
+    }
+
+    #slide-2 .story-prog button:hover::before {
+      background: var(--muted);
+    }
+
+    /* Slide 2 SVG Diagram */
+    #slide-2 svg text {
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      fill: var(--ink);
+    }
+
+    #slide-2 svg .t {
+      font-family: 'Caveat', cursive;
+      font-size: 30px;
+      font-weight: 700;
+    }
+
+    #slide-2 svg .subt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--ink);
+    }
+
+    #slide-2 svg .plus {
+      font-family: 'Caveat', cursive;
+      font-size: 34px;
+      font-weight: 700;
+      fill: var(--muted);
+    }
+
+    #slide-2 svg .lab {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--muted);
+    }
+
+    #slide-2 #story-cam {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      transition: transform 900ms var(--ease-io);
+    }
+
+    #slide-2 .n {
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
+    }
+
+    #slide-2 .n.off {
+      opacity: 0;
+      transform: translateY(10px) scale(.97);
+    }
+
+    #slide-2 .n .sh {
+      fill: var(--ink);
+      opacity: 0.14;
+    }
+
+    #slide-2 .n .box {
+      fill: var(--gray-surface);
+      stroke: var(--ink);
+      stroke-width: 2.5;
+      transition: fill 250ms ease, stroke 250ms ease, stroke-width 250ms ease;
+    }
+
+    #slide-2 .n.closed .box {
+      fill: var(--gray-surface);
+      stroke: var(--muted);
+      stroke-dasharray: 7 5;
+    }
+
+    #slide-2 .n.cur .box {
+      stroke: var(--accent-red);
+      stroke-width: 3.5;
+      fill: #fff5f5;
+    }
+
+    #slide-2 .n.dim {
+      opacity: 0.48;
+    }
+
+    #slide-2 .subbox {
+      fill: var(--paper-card);
+      stroke: var(--ink);
+      stroke-width: 2;
+    }
+
+    #slide-2 .e path {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 2.2;
+      transition: stroke-dashoffset 650ms var(--ease-io), stroke 250ms ease, stroke-width 250ms ease;
+    }
+
+    #slide-2 .e.dim path {
+      stroke: #a8a49b;
+    }
+
+    #slide-2 .e.cur path {
+      stroke: var(--accent-red);
+      stroke-width: 3;
+    }
+
+    #slide-2 .e .lab {
+      transition: opacity 300ms var(--ease-out);
+    }
+
+    #slide-2 .e.off .lab {
+      opacity: 0;
+    }
+
+    #slide-2 .e.off path {
+      stroke-dashoffset: 1;
+    }
+
+    #slide-2 .e.cur .lab {
+      fill: var(--accent-red);
+      font-weight: 600;
+    }
+
+    #slide-2 .dot {
+      fill: var(--accent-red);
+    }
+
+    #slide-2 .badge {
+      transition: opacity 400ms var(--ease-out), transform 400ms var(--ease-out);
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+    }
+
+    @keyframes badge-wobble {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-1.8deg) scale(1.025); }
+      45% { transform: rotate(1.5deg) scale(1.025); }
+      70% { transform: rotate(-0.9deg) scale(1.015); }
+      88% { transform: rotate(0.4deg) scale(1.005); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    #slide-2 .badge.wobble {
+      animation: badge-wobble 0.5s ease-in-out both;
+    }
+
+    #slide-2 .badge.off {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    #slide-2 .badge rect {
+      fill: var(--paper-card);
+      stroke: var(--ink);
+      stroke-width: 2;
+    }
+
+    #slide-2 .badge text {
+      fill: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #slide-2 .badge.red rect {
+      fill: var(--highlight);
+      stroke: var(--accent-red);
+    }
+
+    #slide-2 .badge.red text {
+      fill: var(--accent-red);
+    }
+
+    #slide-2 .leaving {
+      transition-duration: 200ms !important;
+      transition-delay: 0ms !important;
+    }
+
+    #slide-2.no-anim *,
+    #slide-2.no-anim {
+      transition: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #slide-2 #story-cam,
+      #slide-2 .e path {
+        transition: none;
+      }
+
+      #slide-2 .n,
+      #slide-2 .n.off,
+      #slide-2 .badge,
+      #slide-2 .badge.off,
+      #slide-2 .story-panel > *,
+      #slide-2 .story-panel.pre > * {
+        transform: none !important;
+      }
+
+      #slide-2 .n,
+      #slide-2 .badge,
+      #slide-2 .story-panel > *,
+      #slide-2 .e .lab {
+        transition: opacity 150ms ease;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main id="stage" aria-label="Alpine Descent Presentation">
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 0: ALPINE DESCENT OVERVIEW & PIPELINE                         -->
+    <!-- =================================================================== -->
+    <section class="slide active" id="slide-0">
+      <header class="slide-header">
+        <div class="slide-title-wrap">
+          <h1 class="slide-title">Alpine Descent: SFS Product Knowledge Assistant</h1>
+        </div>
+      </header>
+
+      <div class="slide-content" style="flex-direction: column; gap: 48px; margin: 24px 0 16px;">
+
+        <!-- Project Overview -->
+        <div class="clean-card"
+          style="width: 100%; max-width: 1320px; display: flex; align-items: center; gap: 28px; padding: 26px 34px; background: var(--gray-surface);">
+          <img src="assets/logo.jpg" alt="Alpine Descent logo"
+            style="width: 96px; height: 96px; object-fit: cover; border-radius: 14px; border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); flex-shrink: 0;">
+          <p style="font-size: 25px; color: var(--ink); line-height: 1.4;">
+            Alpine Descent is a multilingual product knowledge assistant built on Apertus v1.5 for
+            <a href="https://hackapertus.ch/" target="_blank" rel="noopener noreferrer"
+              style="color: var(--accent-red); text-decoration: underline; text-underline-offset: 4px;">Hack Apertus
+              Basel</a>
+            in the SFS track. It is aimed for SFS construction engineers (not SFS clients) in order to support them in
+            domain questions that require lookups in documentation.
+          </p>
+        </div>
+
+        <!-- 5-Stage Pipeline Flow -->
+        <div
+          style="display: flex; align-items: stretch; justify-content: center; width: 100%; max-width: 1380px; gap: 0;">
+
+          <div class="clean-card"
+            style="flex: 1; min-width: 0; padding: 22px 16px; text-align: center; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
+            <div style="font-family: 'Caveat', cursive; font-size: 32px; font-weight: 700; line-height: 1.1;">
+              SFS Docs
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 10px;"
+              aria-label="Document, Excel, and PowerPoint files">
+              <!-- Doc icon -->
+              <svg viewBox="0 0 28 34" style="width: 26px; height: 32px;" aria-label="Document" role="img">
+                <path d="M 3,3 L 19,3 L 25,9 L 25,31 L 3,31 Z" fill="var(--gray-surface)" stroke="#1a1a1a"
+                  stroke-width="2" stroke-linejoin="round" />
+                <path d="M 19,3 L 19,9 L 25,9" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round" />
+                <line x1="7" y1="15" x2="21" y2="15" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" />
+                <line x1="7" y1="20" x2="21" y2="20" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" />
+                <line x1="7" y1="25" x2="16" y2="25" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <!-- Excel icon -->
+              <svg viewBox="0 0 28 34" style="width: 26px; height: 32px;" aria-label="Excel" role="img">
+                <path d="M 3,3 L 19,3 L 25,9 L 25,31 L 3,31 Z" fill="var(--gray-surface)" stroke="#1a1a1a"
+                  stroke-width="2" stroke-linejoin="round" />
+                <path d="M 19,3 L 19,9 L 25,9" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round" />
+                <rect x="7" y="14" width="14" height="12" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6" />
+                <line x1="7" y1="20" x2="21" y2="20" stroke="#1a1a1a" stroke-width="1.5" />
+                <line x1="14" y1="14" x2="14" y2="26" stroke="#1a1a1a" stroke-width="1.5" />
+              </svg>
+              <!-- PowerPoint icon -->
+              <svg viewBox="0 0 28 34" style="width: 26px; height: 32px;" aria-label="PowerPoint" role="img">
+                <path d="M 3,3 L 19,3 L 25,9 L 25,31 L 3,31 Z" fill="var(--gray-surface)" stroke="#1a1a1a"
+                  stroke-width="2" stroke-linejoin="round" />
+                <path d="M 19,3 L 19,9 L 25,9" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round" />
+                <rect x="6.5" y="14" width="15" height="10" rx="1" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6" />
+                <line x1="14" y1="24" x2="14" y2="27.5" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" />
+                <line x1="10" y1="27.5" x2="18" y2="27.5" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
+
+          <svg viewBox="0 0 42 40" style="width: 42px; height: 40px; flex-shrink: 0; align-self: center;" aria-hidden="true">
+            <path d="M 3,20 L 33,20" stroke="#1a1a1a" stroke-width="3" stroke-dasharray="6,5" stroke-linecap="round" />
+            <path d="M 25,12 L 36,20 L 25,28" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+
+          <div class="clean-card"
+            style="flex: 1; min-width: 0; padding: 22px 16px; text-align: center; background: #ffffff; display: flex; align-items: center; justify-content: center;">
+            <div style="font-family: 'Caveat', cursive; font-size: 32px; font-weight: 700; line-height: 1.1;">
+              Ingest
+            </div>
+          </div>
+
+          <svg viewBox="0 0 42 40" style="width: 42px; height: 40px; flex-shrink: 0; align-self: center;" aria-hidden="true">
+            <path d="M 3,20 L 33,20" stroke="#1a1a1a" stroke-width="3" stroke-dasharray="6,5" stroke-linecap="round" />
+            <path d="M 25,12 L 36,20 L 25,28" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+
+          <div class="clean-card"
+            style="flex: 1; min-width: 0; padding: 22px 16px; text-align: center; background: #fff5f5; border: 3px solid var(--accent-red); box-shadow: 4px 4px 0 var(--accent-red); display: flex; align-items: center; justify-content: center;">
+            <div
+              style="font-family: 'Caveat', cursive; font-size: 32px; font-weight: 700; color: var(--accent-red); line-height: 1.1;">
+              Filter Gate
+            </div>
+          </div>
+
+          <svg viewBox="0 0 42 40" style="width: 42px; height: 40px; flex-shrink: 0; align-self: center;" aria-hidden="true">
+            <path d="M 3,20 L 33,20" stroke="#1a1a1a" stroke-width="3" stroke-dasharray="6,5" stroke-linecap="round" />
+            <path d="M 25,12 L 36,20 L 25,28" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+
+          <div class="clean-card"
+            style="flex: 1; min-width: 0; padding: 22px 16px; text-align: center; background: #ffffff; display: flex; align-items: center; justify-content: center;">
+            <div style="font-family: 'Caveat', cursive; font-size: 32px; font-weight: 700; line-height: 1.1;">
+              Retrieval
+            </div>
+          </div>
+
+          <svg viewBox="0 0 42 40" style="width: 42px; height: 40px; flex-shrink: 0; align-self: center;" aria-hidden="true">
+            <path d="M 3,20 L 33,20" stroke="#1a1a1a" stroke-width="3" stroke-dasharray="6,5" stroke-linecap="round" />
+            <path d="M 25,12 L 36,20 L 25,28" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+
+          <div class="clean-card"
+            style="flex: 1; min-width: 0; padding: 22px 16px; text-align: center; background: #ffffff; display: flex; align-items: center; justify-content: center;">
+            <div style="font-family: 'Caveat', cursive; font-size: 32px; font-weight: 700; line-height: 1.1;">
+              Cited Answer
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 1: PARAMETER-EFFICIENT FINE-TUNING (BASED ON JOB BOAT SLIDE 2)-->
+    <!-- =================================================================== -->
+    <section class="slide" id="slide-1">
+      <header class="slide-header">
+        <div class="slide-title-wrap">
+          <h1 class="slide-title">Parameter efficient fine-tuning of a custom filter-gate model</h1>
+          <p class="slide-subtitle">Forked from <a href="https://github.com/jaredpalmer/kev" target="_blank"
+              rel="noopener noreferrer"
+              style="color: var(--accent-red); text-decoration: none; border-bottom: 2px dashed var(--accent-red); font-family: 'JetBrains Mono', monospace; font-size: 19px;">jaredpalmer/kev</a>
+            (via <code class="tech-code">apertus.patch</code>). Adapting Apertus-v1.5-8B for SFS scope &amp; abstention
+            on GPU</p>
+        </div>
+      </header>
+
+      <div class="slide-content" style="margin: 16px 0 0;">
+        <div
+          style="display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 1400px; gap: 0;">
+
+          <!-- ROW 1: Apertus-v1.5-8B (frozen) + LoRA (trainable) -> Kev-Apertus-8B -->
+          <div style="display: flex; align-items: center; width: 100%; gap: 0;">
+
+            <!-- Ingredient A: Apertus-v1.5-8B (Frozen) - Flippable -->
+            <div class="flip-card" id="flip-apertus" role="button" tabindex="0"
+              aria-label="Flip Apertus-v1.5-8B card for explanation"
+              style="width: 300px; height: 200px; flex-shrink: 0;">
+              <div class="flip-card-inner">
+                <!-- Front -->
+                <div class="clean-card flip-face"
+                  style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px 20px; background: #f5f3ee; border-color: var(--ink); text-align: center;">
+                  <!-- Classic research-paper 6-pointed snowflake icon in top-right corner -->
+                  <svg viewBox="0 0 24 24" aria-label="Frozen weights" title="Frozen base model"
+                    style="position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; color: #0284c7;">
+                    <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <line x1="12" y1="2" x2="12" y2="22" />
+                      <line x1="3.34" y1="7" x2="20.66" y2="17" />
+                      <line x1="20.66" y1="7" x2="3.34" y2="17" />
+                      <polyline points="9.5,4.2 12,6.5 14.5,4.2" />
+                      <polyline points="9.5,19.8 12,17.5 14.5,19.8" />
+                      <polyline points="4.1,10.3 7.2,9.2 6.6,6.0" />
+                      <polyline points="19.9,13.7 16.8,14.8 17.4,18.0" />
+                      <polyline points="17.4,6.0 16.8,9.2 19.9,10.3" />
+                      <polyline points="6.6,18.0 7.2,14.8 4.1,13.7" />
+                    </g>
+                  </svg>
+                  <img src="assets/apertus-logo.svg" alt="Apertus logo"
+                    style="width: 72px; height: 72px; flex-shrink: 0; object-fit: contain;">
+                  <div
+                    style="font-family: 'JetBrains Mono', monospace; font-size: 14.5px; font-weight: 600; color: var(--ink); line-height: 1.35;">
+                    Apertus-v1.5-8B<br>
+                    <span style="font-size: 12.5px;">Frozen Base Model</span>
+                  </div>
+                  <span class="flip-hint">click &#x21bb;</span>
+                </div>
+
+                <!-- Back: What is Apertus? -->
+                <div class="clean-card flip-face flip-face-back"
+                  style="display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 14px 16px; background: #f5f3ee; border-color: var(--ink);">
+                  <div
+                    style="font-family: 'Caveat', cursive; font-size: 24px; font-weight: 700; color: var(--ink); line-height: 1;">
+                    What is Apertus?
+                  </div>
+                  <ul class="pros-list" style="font-size: 13px; gap: 4px;">
+                    <li><span class="pros-plus">+</span><span>Sovereign open-weight LLM by ETH Zurich, EPFL &amp; CSCS
+                        (Apache-2.0)</span></li>
+                    <li><span class="pros-plus">+</span><span>Natively multilingual across DE, EN, FR &amp; IT technical
+                        docs</span></li>
+                    <li><span class="pros-plus">+</span><span>Kept frozen to supply language understanding without
+                        retraining the full model</span></li>
+                  </ul>
+                  <span class="flip-hint">click &#x21bb;</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- PLUS SIGN -->
+            <div
+              style="width: 46px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: 'Caveat', cursive; font-size: 46px; font-weight: 700; color: var(--ink); user-select: none;">
+              +
+            </div>
+
+            <!-- Ingredient B: LoRA (Trainable) - Flippable -->
+            <div class="flip-card" id="flip-lora" role="button" tabindex="0" aria-label="Flip LoRA card for explanation"
+              style="width: 350px; height: 200px; flex-shrink: 0;">
+              <div class="flip-card-inner">
+                <!-- Front -->
+                <div class="clean-card flip-face"
+                  style="display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 20px 18px; background: #ffffff; border-color: var(--ink);">
+                  <!-- Classic research-paper two-tone flame icon in top-right corner -->
+                  <svg viewBox="0 0 24 24" aria-label="Trainable weights" title="Trainable adapter"
+                    style="position: absolute; top: 10px; right: 12px; width: 30px; height: 30px;">
+                    <path
+                      d="M12.3 2.1c.2 2.4-.7 4.2-2 5.6-1.4-1-1.9-2.4-1.8-3.5C6.1 6.1 4.5 9.2 4.5 12.6a7.5 7.5 0 0 0 15 0c0-4.4-3.1-8.2-7.2-10.5z"
+                      fill="#f97316" stroke="#c2410c" stroke-width="1.4" stroke-linejoin="round" />
+                    <path d="M12 10.2c1.6 1.6 2.8 3.3 2.8 5.1a2.8 2.8 0 0 1-5.6 0c0-1.5.9-3 2.8-5.1z" fill="#fde047" />
+                  </svg>
+                  <div style="display: flex; align-items: baseline; gap: 10px;">
+                    <div
+                      style="font-family: 'Caveat', cursive; font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1;">
+                      LoRA Adapter
+                    </div>
+                  </div>
+
+                  <!-- Hand-Drawn Low-Rank Bottleneck Diagram SVG -->
+                  <svg viewBox="0 0 340 94" style="width: 100%; height: 94px;"
+                    aria-label="LoRA low-rank adaptation diagram: frozen matrix W plus trainable bottleneck A times B">
+                    <text x="14" y="51" font-family="JetBrains Mono" font-size="13" font-weight="600" fill="#1a1a1a"
+                      text-anchor="middle">x</text>
+                    <path d="M 24,47 L 42,47" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" />
+                    <path d="M 38,43 L 43,47 L 38,51" fill="none" stroke="#1a1a1a" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" />
+
+                    <rect x="46" y="13" width="68" height="68" rx="8" fill="#f5f3ee" stroke="#1a1a1a" stroke-width="2.4"
+                      stroke-dasharray="5,3" />
+                    <text x="80" y="45" font-family="JetBrains Mono" font-size="18" font-weight="600" fill="#1a1a1a"
+                      text-anchor="middle">W</text>
+                    <text x="80" y="65" font-family="JetBrains Mono" font-size="10.5" fill="#1a1a1a"
+                      text-anchor="middle">Frozen</text>
+
+                    <circle cx="136" cy="47" r="12" fill="#ffffff" stroke="#1a1a1a" stroke-width="2" />
+                    <text x="136" y="52" font-family="JetBrains Mono" font-size="16" font-weight="600" fill="#1a1a1a"
+                      text-anchor="middle">+</text>
+
+                    <polygon points="162,13 218,33 218,61 162,81" fill="#f5f3ee" stroke="#1a1a1a" stroke-width="2.4"
+                      stroke-linejoin="round" />
+                    <text x="187" y="52" font-family="JetBrains Mono" font-size="16" font-weight="600" fill="#1a1a1a"
+                      text-anchor="middle">A</text>
+
+                    <line x1="227" y1="31" x2="227" y2="63" stroke="#1a1a1a" stroke-width="1.8"
+                      stroke-dasharray="3,2" />
+                    <text x="227" y="24" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#1a1a1a"
+                      text-anchor="middle">r</text>
+
+                    <polygon points="236,33 292,13 292,81 236,61" fill="#e5dfd3" stroke="#1a1a1a" stroke-width="2.4"
+                      stroke-linejoin="round" />
+                    <text x="267" y="52" font-family="JetBrains Mono" font-size="16" font-weight="600" fill="#1a1a1a"
+                      text-anchor="middle">B</text>
+
+                    <path d="M 297,47 L 315,47" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" />
+                    <path d="M 311,43 L 316,47 L 311,51" fill="none" stroke="#1a1a1a" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" />
+                    <text x="328" y="51" font-family="JetBrains Mono" font-size="13" font-weight="600" fill="#1a1a1a"
+                      text-anchor="middle">h</text>
+
+                    <text x="227" y="92" font-family="JetBrains Mono" font-size="10.5" font-weight="600" fill="#1a1a1a"
+                      text-anchor="middle">Trainable (&lt;1%)</text>
+                  </svg>
+
+                  <span class="flip-hint">click &#x21bb;</span>
+                </div>
+
+                <!-- Back: What is LoRA? -->
+                <div class="clean-card flip-face flip-face-back"
+                  style="display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 14px 18px; background: #fff5f5; border-color: var(--ink);">
+                  <div
+                    style="font-family: 'Caveat', cursive; font-size: 24px; font-weight: 700; color: var(--accent-red); line-height: 1;">
+                    What is LoRA?
+                  </div>
+                  <ul class="pros-list" style="font-size: 13.5px; gap: 5px;">
+                    <li><span class="pros-plus">+</span><span><strong>Low-Rank Adaptation</strong>: freezes base weights
+                        and trains tiny add-on matrices (A &times; B)</span></li>
+                    <li><span class="pros-plus">+</span><span>Updates &lt;1% of parameters, fitting on a single
+                        GPU</span></li>
+                    <li><span class="pros-plus">+</span><span>Exports a lightweight, swappable adapter instead of a full
+                        multi-GB model</span></li>
+                  </ul>
+                  <span class="flip-hint">click &#x21bb;</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ARROW: Apertus + LoRA -> Kev-Apertus-8B -->
+            <svg viewBox="0 0 68 60" style="width: 68px; height: 60px; flex-shrink: 0;"
+              aria-label="Apertus and LoRA combine into Kev-Apertus-8B">
+              <path d="M 4,30 L 58,30" stroke="#1a1a1a" stroke-width="3.2" stroke-dasharray="6,5"
+                stroke-linecap="round" />
+              <path d="M 48,20 L 61,30 L 48,40" fill="none" stroke="#1a1a1a" stroke-width="3.2" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+
+            <!-- KEV-APERTUS-8B (TRAINED + CALIBRATED) - Flippable -->
+            <div class="flip-card" id="flip-kev-apertus" role="button" tabindex="0"
+              aria-label="Flip Kev-Apertus-8B card for training and calibration details"
+              style="width: 290px; height: 200px; flex-shrink: 0;">
+              <div class="flip-card-inner">
+                <!-- Front -->
+                <div class="clean-card flip-face"
+                  style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px 18px; background: #ffffff; border-color: var(--ink); text-align: center;">
+                  <div
+                    style="font-family: 'Caveat', cursive; font-size: 42px; font-weight: 700; color: var(--ink); line-height: 1;">
+                    Kev-Apertus-8B
+                  </div>
+                  <div
+                    style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--ink);">
+                    Trained + Calibrated
+                  </div>
+                  <span class="flip-hint">click &#x21bb;</span>
+                </div>
+
+                <!-- Back: Training & Calibration Explained -->
+                <div class="clean-card flip-face flip-face-back"
+                  style="display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 16px; background: #fff5f5; border-color: var(--ink); text-align: left;">
+                  <div
+                    style="padding-bottom: 6px; border-bottom: 2px dashed #d1c7b7; font-size: 12.5px; line-height: 1.25; color: var(--ink);">
+                    <strong style="color: var(--ink);">Training:</strong> Distilled SFS scope &amp; abstention labels;
+                    applied <code
+                      style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px;">apertus.patch</code>
+                    LoRA on practice + synthetic data.
+                  </div>
+                  <div style="font-size: 12.5px; line-height: 1.25; color: var(--ink);">
+                    <strong style="color: var(--accent-red);">Calibration:</strong> Rescales logits on held-out SFS data
+                    so confidence matches true precision &amp; abstention.
+                  </div>
+                  <span class="flip-hint">click &#x21bb;</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- VERTICAL CONNECTORS: Silver Labelled Data -> Kev-Apertus-8B & Kev-Apertus-8B -> GPU -->
+          <svg viewBox="0 0 1400 58" style="width: 1400px; height: 58px; flex-shrink: 0;"
+            aria-label="Silver labelled data feeds Kev-Apertus-8B, and Kev-Apertus-8B is fine-tuned on GPU">
+            <path d="M 521,55 L 521,38 Q 521,30 529,30 L 837,30 Q 845,30 845,22 L 845,8" fill="none" stroke="#1a1a1a"
+              stroke-width="3.2" stroke-dasharray="6,5" stroke-linecap="round" />
+            <path d="M 835,17 L 845,5 L 855,17" fill="none" stroke="#1a1a1a" stroke-width="3.2" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path d="M 909,4 L 909,50" fill="none" stroke="#1a1a1a" stroke-width="3.2" stroke-dasharray="6,5"
+              stroke-linecap="round" />
+            <path d="M 899,40 L 909,53 L 919,40" fill="none" stroke="#1a1a1a" stroke-width="3.2" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+
+          <!-- ROW 2: Teacher / Golden Set -> Silver Labelled Data   GPU -> Artifacts -->
+          <div style="display: flex; align-items: center; width: 100%; gap: 0;">
+
+            <!-- Teacher / Seed Block -->
+            <div class="clean-card"
+              style="width: 300px; height: 200px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 18px 20px; background: #ffffff; border-color: var(--ink); text-align: center;">
+              <!-- Hand-Drawn Document + Gold Coins Icon -->
+              <svg viewBox="0 0 56 48" style="width: 54px; height: 46px; flex-shrink: 0;"
+                aria-label="Document and gold coins icon">
+                <!-- Document -->
+                <path d="M 6,6 L 23,6 L 29,12 L 29,38 L 6,38 Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.2"
+                  stroke-linejoin="round" />
+                <path d="M 23,6 L 23,12 L 29,12" fill="#f5f3ee" stroke="#1a1a1a" stroke-width="2"
+                  stroke-linejoin="round" />
+                <line x1="11" y1="18" x2="24" y2="18" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" />
+                <line x1="11" y1="24" x2="24" y2="24" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" />
+                <line x1="11" y1="30" x2="19" y2="30" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" />
+                <!-- Gold Coins -->
+                <ellipse cx="40" cy="18" rx="10" ry="4.2" fill="#fef08a" stroke="#1a1a1a" stroke-width="2.1" />
+                <path d="M 30,18 L 30,25 C 30,27.3 34.5,29.2 40,29.2 C 45.5,29.2 50,27.3 50,25 L 50,18"
+                  fill="#facc15" stroke="#1a1a1a" stroke-width="2.1" stroke-linejoin="round" />
+                <path d="M 30,21.5 C 30,23.8 34.5,25.7 40,25.7 C 45.5,25.7 50,23.8 50,21.5" fill="none"
+                  stroke="#1a1a1a" stroke-width="1.5" />
+                <ellipse cx="32" cy="27" rx="10" ry="4.2" fill="#fef08a" stroke="#1a1a1a" stroke-width="2.1" />
+                <path d="M 22,27 L 22,36 C 22,38.3 26.5,40.2 32,40.2 C 37.5,40.2 42,38.3 42,36 L 42,27"
+                  fill="#eab308" stroke="#1a1a1a" stroke-width="2.1" stroke-linejoin="round" />
+                <path d="M 22,31.5 C 22,33.8 26.5,35.7 32,35.7 C 37.5,35.7 42,33.8 42,31.5" fill="none"
+                  stroke="#1a1a1a" stroke-width="1.5" />
+              </svg>
+              <div
+                style="font-family: 'Caveat', cursive; font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1;">
+                SFS Docs + Golden Set
+              </div>
+            </div>
+
+            <!-- ARROW: SFS Docs -> Silver Labelled Data -->
+            <svg viewBox="0 0 46 60" style="width: 46px; height: 60px; flex-shrink: 0;"
+              aria-label="SFS docs generate silver labelled data">
+              <path d="M 4,30 L 36,30" stroke="#1a1a1a" stroke-width="3.2" stroke-dasharray="6,5"
+                stroke-linecap="round" />
+              <path d="M 27,20 L 39,30 L 27,40" fill="none" stroke="#1a1a1a" stroke-width="3.2" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+
+            <!-- Ingredient C: Silver Labelled Data -->
+            <div class="clean-card"
+              style="width: 350px; height: 200px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 18px 20px; background: #ffffff; border-color: var(--ink); text-align: center;">
+              <!-- Hand-Drawn Silver Coins Icon -->
+              <svg viewBox="0 0 48 48" style="width: 46px; height: 46px; flex-shrink: 0;"
+                aria-label="Silver coins icon">
+                <ellipse cx="29" cy="14" rx="12" ry="5" fill="#e2e8f0" stroke="#1a1a1a" stroke-width="2.2" />
+                <path d="M 17,14 L 17,22 C 17,24.8 22.4,27 29,27 C 35.6,27 41,24.8 41,22 L 41,14" fill="#cbd5e1"
+                  stroke="#1a1a1a" stroke-width="2.2" stroke-linejoin="round" />
+                <path d="M 17,18 C 17,20.8 22.4,23 29,23 C 35.6,23 41,20.8 41,18" fill="none" stroke="#1a1a1a"
+                  stroke-width="1.6" />
+                <ellipse cx="19" cy="24" rx="12" ry="5" fill="#f1f5f9" stroke="#1a1a1a" stroke-width="2.2" />
+                <path d="M 7,24 L 7,35 C 7,37.8 12.4,40 19,40 C 25.6,40 31,37.8 31,35 L 31,24" fill="#cbd5e1"
+                  stroke="#1a1a1a" stroke-width="2.2" stroke-linejoin="round" />
+                <path d="M 7,29.5 C 7,32.3 12.4,34.5 19,34.5 C 25.6,34.5 31,32.3 31,29.5" fill="none" stroke="#1a1a1a"
+                  stroke-width="1.6" />
+                <path d="M 14,24 L 22,24" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <div
+                style="font-family: 'Caveat', cursive; font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1;">
+                Silver Labelled Data
+              </div>
+            </div>
+
+            <!-- SPACER -->
+            <div style="width: 68px; flex-shrink: 0;"></div>
+
+            <!-- CENTER HERO BLOCK: GPU TRAINING INFRA - Flippable -->
+            <div class="flip-card" id="flip-gpu" role="button" tabindex="0"
+              aria-label="Flip GPU card for explanation"
+              style="width: 290px; height: 200px; flex-shrink: 0;">
+              <div class="flip-card-inner">
+                <!-- Front -->
+                <div class="clean-card flip-face"
+                  style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 16px; background: #f5f3ee; border: 3.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); text-align: center;">
+                  <svg viewBox="0 0 48 48" style="width: 40px; height: 40px; flex-shrink: 0;"
+                    aria-label="GPU card icon">
+                    <rect x="6" y="13" width="36" height="22" rx="3" fill="#ffffff" stroke="#1a1a1a"
+                      stroke-width="2.5" />
+                    <circle cx="17" cy="24" r="6" fill="#e5dfd3" stroke="#1a1a1a" stroke-width="2" />
+                    <circle cx="31" cy="24" r="6" fill="#e5dfd3" stroke="#1a1a1a" stroke-width="2" />
+                    <path d="M 10,35 L 10,39 L 22,39 L 22,35" fill="none" stroke="#1a1a1a" stroke-width="2"
+                      stroke-linejoin="round" />
+                  </svg>
+                  <div
+                    style="font-family: 'Caveat', cursive; font-size: 40px; font-weight: 700; color: var(--ink); line-height: 1.05;">
+                    GPU
+                  </div>
+                  <div
+                    style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--ink);">
+                    Training Infra
+                  </div>
+                  <span class="flip-hint">click &#x21bb;</span>
+                </div>
+
+                <!-- Back: Why GPU? -->
+                <div class="clean-card flip-face flip-face-back"
+                  style="display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 16px; background: #ffffff; border: 3.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); text-align: left;">
+                  <div
+                    style="font-family: 'Caveat', cursive; font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1;">
+                    GPU
+                  </div>
+                  <p style="font-size: 13.5px; line-height: 1.25; color: var(--ink);">
+                    <strong>GPU training.</strong> LoRA updates &lt;1% of weights for fast training &amp;
+                    calibration.
+                  </p>
+                  <ul class="pros-list"
+                    style="font-size: 12.5px; gap: 4px; padding-top: 5px; border-top: 2px dashed #d1c7b7;">
+                    <li><span class="pros-plus">+</span><span>High VRAM headroom for 8B+ models</span></li>
+                    <li><span class="pros-plus">+</span><span>Fast iteration during the hackathon</span></li>
+                  </ul>
+                  <span class="flip-hint">click &#x21bb;</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ARROW: GPU -> Artifacts -->
+            <svg viewBox="0 0 62 60" style="width: 62px; height: 60px; flex-shrink: 0;"
+              aria-label="GPU outputs LoRA adapter artifacts">
+              <path d="M 4,30 L 52,30" stroke="#1a1a1a" stroke-width="3.2" stroke-dasharray="6,5"
+                stroke-linecap="round" />
+              <path d="M 42,20 L 55,30 L 42,40" fill="none" stroke="#1a1a1a" stroke-width="3.2" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+
+            <!-- ARTIFACTS BLOCK -->
+            <div class="clean-card"
+              style="width: 284px; height: 200px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px 18px; background: #ffffff; border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); text-align: center;">
+              <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <div
+                  style="font-family: 'Caveat', cursive; font-size: 40px; font-weight: 700; color: var(--ink); line-height: 1;">
+                  Artifacts
+                </div>
+                <img src="assets/huggingface-logo.png" alt="Hugging Face logo"
+                  style="width: 40px; height: 40px; flex-shrink: 0; object-fit: contain;">
+              </div>
+              <div
+                style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35;">
+                LoRA adapter in <code class="tech-code" style="font-size: 12px;">.safetensors</code>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 2: FROM TYPESAFE JEV TO PATCHED APERTUS KEV                   -->
+    <!-- =================================================================== -->
+    <section class="slide" id="slide-2">
+      <header class="slide-header">
+        <div class="slide-title-wrap">
+          <h1 class="slide-title">Apertus as a systemone model</h1>
+          <p class="slide-subtitle">How we replaced a closed hosted API with a self-hostable, sovereign decision model</p>
+        </div>
+        <span class="clean-pill" id="story-count"
+          style="font-size: 15px; background: var(--highlight); border-color: var(--accent-red); color: var(--accent-red); white-space: nowrap;">Step 1 of 4</span>
+      </header>
+
+      <div class="story-main">
+        <figure class="story-figure" id="story-fig" title="Click for the next step">
+          <svg id="story-svg" viewBox="0 0 1280 700" role="img"
+            aria-label="Three-step evolution: closed-source TypeSafe AI Jev, open-source jaredpalmer/kev on Qwen, and patched Kev-Apertus-8B.">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5"
+                orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10z" fill="#1a1a1a" />
+              </marker>
+              <marker id="ahd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5"
+                orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10z" fill="#a8a49b" />
+              </marker>
+              <marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5"
+                orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10z" fill="#e03131" />
+              </marker>
+
+              <symbol id="gfx-lock" viewBox="0 0 24 24">
+                <rect x="4" y="11" width="16" height="10" rx="2" fill="none" stroke="#555555" stroke-width="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="#555555" stroke-width="2"
+                  stroke-linecap="round" />
+              </symbol>
+
+              <symbol id="gfx-snow" viewBox="0 0 24 24">
+                <g fill="none" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="2" x2="12" y2="22" />
+                  <line x1="3.34" y1="7" x2="20.66" y2="17" />
+                  <line x1="20.66" y1="7" x2="3.34" y2="17" />
+                  <polyline points="9.5,4.2 12,6.5 14.5,4.2" />
+                  <polyline points="9.5,19.8 12,17.5 14.5,19.8" />
+                  <polyline points="4.1,10.3 7.2,9.2 6.6,6.0" />
+                  <polyline points="19.9,13.7 16.8,14.8 17.4,18.0" />
+                  <polyline points="17.4,6.0 16.8,9.2 19.9,10.3" />
+                  <polyline points="6.6,18.0 7.2,14.8 4.1,13.7" />
+                </g>
+              </symbol>
+
+              <symbol id="gfx-flame" viewBox="0 0 24 24">
+                <path
+                  d="M12.3 2.1c.2 2.4-.7 4.2-2 5.6-1.4-1-1.9-2.4-1.8-3.5C6.1 6.1 4.5 9.2 4.5 12.6a7.5 7.5 0 0 0 15 0c0-4.4-3.1-8.2-7.2-10.5z"
+                  fill="#f97316" stroke="#c2410c" stroke-width="1.4" stroke-linejoin="round" />
+                <path d="M12 10.2c1.6 1.6 2.8 3.3 2.8 5.1a2.8 2.8 0 0 1-5.6 0c0-1.5.9-3 2.8-5.1z" fill="#fde047" />
+              </symbol>
+
+              <symbol id="gfx-lora" viewBox="0 0 180 56">
+                <rect x="4" y="6" width="44" height="44" rx="5" fill="#f5f3ee" stroke="#1a1a1a" stroke-width="2"
+                  stroke-dasharray="4,3" />
+                <text x="26" y="29" font-size="14" font-weight="700" text-anchor="middle" fill="#1a1a1a">W</text>
+                <text x="26" y="43" font-size="9" text-anchor="middle" fill="#555555">Frozen</text>
+                <circle cx="64" cy="28" r="8" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.8" />
+                <text x="64" y="32" font-size="13" font-weight="700" text-anchor="middle" fill="#1a1a1a">+</text>
+                <polygon points="82,8 118,19 118,37 82,48" fill="#f5f3ee" stroke="#1a1a1a" stroke-width="2"
+                  stroke-linejoin="round" />
+                <text x="99" y="32" font-size="12" font-weight="700" text-anchor="middle" fill="#1a1a1a">A</text>
+                <line x1="125" y1="18" x2="125" y2="38" stroke="#1a1a1a" stroke-width="1.6" stroke-dasharray="2.5,2" />
+                <text x="125" y="13" font-size="9" font-weight="700" text-anchor="middle" fill="#1a1a1a">r</text>
+                <polygon points="132,19 168,8 168,48 132,37" fill="#e5dfd3" stroke="#1a1a1a" stroke-width="2"
+                  stroke-linejoin="round" />
+                <text x="152" y="32" font-size="12" font-weight="700" text-anchor="middle" fill="#1a1a1a">B</text>
+              </symbol>
+
+              <radialGradient id="qwen_p0" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+                gradientTransform="translate(100 100) rotate(90) scale(100)">
+                <stop stop-color="#665CEE" />
+                <stop offset="1" stop-color="#332E91" />
+              </radialGradient>
+
+              <symbol id="gfx-qwen" viewBox="0 0 200 200">
+                <path
+                  d="M174.82 108.75L155.38 75L165.64 57.75C166.46 56.31 166.46 54.53 165.64 53.09L155.38 35.84C154.86 34.91 153.87 34.33 152.78 34.33H114.88L106.14 19.03C105.62 18.1 104.63 17.52 103.54 17.52H83.3C82.21 17.52 81.22 18.1 80.7 19.03L61.26 52.77H41.02C39.93 52.77 38.94 53.35 38.42 54.28L28.16 71.53C27.34 72.97 27.34 74.75 28.16 76.19L45.52 107.5L36.78 122.8C35.96 124.24 35.96 126.02 36.78 127.46L47.04 144.71C47.56 145.64 48.55 146.22 49.64 146.22H87.54L96.28 161.52C96.8 162.45 97.79 163.03 98.88 163.03H119.12C120.21 163.03 121.2 162.45 121.72 161.52L141.16 127.78H158.52C159.61 127.78 160.6 127.2 161.12 126.27L171.38 109.02C172.2 107.58 172.2 105.8 171.38 104.36L174.82 108.75Z"
+                  fill="url(#qwen_p0)" />
+                <path
+                  d="M119.12 163.03H98.88L87.54 144.71H49.64L61.26 126.39H80.7L38.42 55.29H61.26L83.3 19.03L93.56 37.35L83.3 55.29H161.58L151.32 72.54L170.76 106.28H151.32L141.16 88.34L101.18 163.03H119.12Z"
+                  fill="white" />
+                <path d="M127.86 79.83H76.14L101.18 122.11L127.86 79.83Z" fill="url(#qwen_p0)" />
+              </symbol>
+
+              <symbol id="gfx-apertus" viewBox="0 0 506 506">
+                <g transform="translate(-3584.975,-2151.1207)">
+                  <g transform="matrix(0.49732944,0,0,0.49732944,1919.9347,1926.5552)">
+                    <g transform="matrix(3.4916959,0,0,3.4916959,-7681.9233,-1623.5052)"
+                      style="fill:currentColor;stroke:currentColor;stroke-width:13.8207">
+                      <path
+                        d="m 3295.2309,768.39695 -49.1984,-85.49212 -49.4179,85.49212 -5.0272,8.74642 -17.0611,29.52302 c -1.0903,1.74892 -2.1825,3.28195 -4.1528,3.28195 -2.4038,0 -4.3723,-1.96663 -4.3723,-4.37412 0,-0.87446 0.2196,-1.53303 0.6532,-2.18978 l 75.6626,-131.41762 c 0.6549,-1.09217 2.1825,-1.96663 3.7155,-1.96663 1.533,0 3.0624,0.65856 3.7156,1.96663 l 75.6626,131.41762 c 0.4336,0.65675 0.6549,1.31532 0.6549,2.18978 0,2.40749 -1.9702,4.37412 -4.3741,4.37412 -2.1862,0 -3.2783,-1.53303 -4.3723,-3.28195 l -17.0574,-29.52302 z" />
+                      <path
+                        d="m 3333.6868,724.83533 42.5566,73.95067 42.7465,-73.95067 4.3485,-7.56565 14.7579,-25.5374 c 0.9431,-1.51282 1.8878,-2.83889 3.5921,-2.83889 2.0793,0 3.7821,1.70113 3.7821,3.78361 0,0.75641 -0.19,1.32607 -0.565,1.89416 l -65.4482,113.67622 c -0.5665,0.94472 -1.8878,1.70113 -3.2139,1.70113 -1.326,0 -2.6474,-0.56965 -3.214,-1.70113 l -65.4481,-113.67622 c -0.3751,-0.56809 -0.5665,-1.13775 -0.5665,-1.89416 0,-2.08248 1.7042,-3.78361 3.7836,-3.78361 1.8911,0 2.8357,1.32607 3.782,2.83889 l 14.7547,25.5374 z"
+                        style="stroke-width:9.21381" />
+                    </g>
+                  </g>
+                </g>
+              </symbol>
+            </defs>
+
+            <g id="story-cam">
+              <g id="story-layer"></g>
+              <g id="story-dots"></g>
+            </g>
+          </svg>
+        </figure>
+
+        <aside class="story-aside" aria-live="polite">
+          <div class="story-hint-box">Press <strong>&rarr;</strong> to step through this pipeline</div>
+          <div class="story-panel" id="story-panel"></div>
+          <div class="story-controls">
+            <button type="button" class="sketch-btn" id="story-prev">&larr; Back</button>
+            <nav class="story-prog" id="story-dots-nav" aria-label="Story steps"></nav>
+            <button type="button" class="sketch-btn primary" id="story-next">Next &rarr;</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+  </main>
+
+  <a href="../../projects.html" class="back-projects-btn" aria-label="Back to Projects">&larr; Projects</a>
+
+  <nav id="indicator" aria-label="Slide Navigation">
+    <span class="slide-num-btn active" data-slide="0">0</span>
+    <span style="color: #d1c7b7;">&bull;</span>
+    <span class="slide-num-btn" data-slide="1">1</span>
+    <span style="color: #d1c7b7;">&bull;</span>
+    <span class="slide-num-btn" data-slide="2">2</span>
+    <span class="nav-hint">Keys: &larr; &rarr; Slides &bull; &uarr; &darr; Details &bull; F</span>
+  </nav>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const stage = document.getElementById('stage');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const numBtns = Array.from(document.querySelectorAll('.slide-num-btn'));
+      let currentSlide = 0;
+
+      function updateScale() {
+        const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900) * 0.95;
+        stage.style.transform = 'scale(' + scale + ')';
+      }
+
+      window.addEventListener('resize', updateScale);
+      updateScale();
+
+      function goToSlide(target, pushHistory = true) {
+        currentSlide = Math.max(0, Math.min(slides.length - 1, target));
+        slides.forEach((s, idx) => s.classList.toggle('active', idx === currentSlide));
+        numBtns.forEach((btn) => btn.classList.toggle('active', parseInt(btn.dataset.slide, 10) === currentSlide));
+        if (currentSlide === 2 && typeof window.__storyEnter === 'function') {
+          window.__storyEnter();
+        }
+        if (pushHistory && window.location.hash !== '#' + currentSlide) {
+          window.location.hash = '#' + currentSlide;
+        }
+      }
+
+      function stepDetail(dir) {
+        if (currentSlide === 2 && typeof window.__storyStep === 'function') {
+          window.__storyStep(dir);
+          return;
+        }
+        const cards = Array.from(slides[currentSlide]?.querySelectorAll('.flip-card') || []);
+        if (dir > 0) {
+          cards.find((c) => !c.classList.contains('flipped'))?.classList.add('flipped');
+        } else {
+          cards.filter((c) => c.classList.contains('flipped')).pop()?.classList.remove('flipped');
+        }
+      }
+
+      function toggleAllFlips() {
+        const cards = Array.from(slides[currentSlide]?.querySelectorAll('.flip-card') || []);
+        const flip = !cards.every((c) => c.classList.contains('flipped'));
+        cards.forEach((c) => c.classList.toggle('flipped', flip));
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.target?.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+
+        switch (e.key) {
+          case 'f':
+          case 'F':
+            e.preventDefault();
+            toggleAllFlips();
+            break;
+          case 'ArrowRight':
+            e.preventDefault();
+            if (currentSlide === 2 && typeof window.__storyStep === 'function') {
+              window.__storyStep(1);
+            } else {
+              goToSlide(currentSlide + 1);
+            }
+            break;
+          case 'PageDown':
+            e.preventDefault();
+            goToSlide(currentSlide + 1);
+            break;
+          case ' ':
+            if (e.target?.closest && e.target.closest('button, .flip-card')) return;
+            e.preventDefault();
+            goToSlide(currentSlide + 1);
+            break;
+          case 'ArrowLeft':
+          case 'PageUp':
+            e.preventDefault();
+            goToSlide(currentSlide - 1);
+            break;
+          case 'ArrowDown':
+            e.preventDefault();
+            stepDetail(1);
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            stepDetail(-1);
+            break;
+          case 'Home':
+            e.preventDefault();
+            goToSlide(0);
+            break;
+          case 'End':
+            e.preventDefault();
+            goToSlide(slides.length - 1);
+            break;
+        }
+      });
+
+      numBtns.forEach((btn) => {
+        btn.addEventListener('click', () => goToSlide(parseInt(btn.dataset.slide, 10)));
+      });
+
+      document.querySelectorAll('.flip-card').forEach((card) => {
+        card.addEventListener('click', () => card.classList.toggle('flipped'));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.toggle('flipped');
+          }
+        });
+      });
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+      window.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        const diffX = e.changedTouches[0].screenX - touchStartX;
+        const diffY = e.changedTouches[0].screenY - touchStartY;
+        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+          goToSlide(diffX < 0 ? currentSlide + 1 : currentSlide - 1);
+        }
+      }, { passive: true });
+
+      const initial = parseInt(window.location.hash.replace('#', ''), 10);
+      goToSlide(Number.isFinite(initial) ? initial : 0, false);
+    })();
+
+    (function () {
+      'use strict';
+
+      const slideEl = document.getElementById('slide-2');
+      if (!slideEl) return;
+
+      const N = [
+        { id: 'jev', s: 1, k: 'closed', x: 40, y: 195, w: 250, h: 270, t: 'TypeSafe AI · Jev', gfx: 'lock' },
+        { id: 'kev_qwen', s: 2, x: 420, y: 195, w: 360, h: 270, t: 'jaredpalmer/kev', gfx: 'qwen_pair' },
+        { id: 'kev_apertus', s: 3, x: 890, y: 195, w: 360, h: 270, t: 'alpinedescent/kev', gfx: 'apertus_pair' },
+      ];
+
+      const E = [
+        { s: 2, d: 'M290 330H418', lab: 'replicates API', lx: 354, ly: 314 },
+        { s: 3, d: 'M780 330H888', lab: 'apertus.patch', lx: 834, ly: 314 },
+      ];
+
+      const B = [
+        { s: 1, x: 40, y: 485, w: 250, t: 'Closed Hosted API', red: 0 },
+        { s: 2, x: 420, y: 485, w: 360, t: 'Open Weights (Qwen)', red: 0 },
+        { s: 3, x: 890, y: 485, w: 360, t: 'Open Weights (Apertus)', red: 1 },
+      ];
+
+      const S = [
+        {
+          k: 'Step 1 of 4',
+          t: 'TypeSafe AI · Jev',
+          p: 'Closed hosted /v1/systemone API for single-prefill decision models.'
+        },
+        {
+          k: 'Step 2 of 4',
+          t: 'jaredpalmer/kev',
+          p: 'Open-source replication on Qwen with LoRA and a pointer head.'
+        },
+        {
+          k: 'Step 3 of 4',
+          t: 'alpinedescent/kev',
+          p: 'Patched with apertus.patch to run on frozen Apertus-v1.5-8B.'
+        },
+        {
+          k: 'Summary',
+          t: 'Sovereign Decision Model',
+          p: 'Self-hostable decision model keeping the /v1/systemone contract.'
+        }
+      ];
+
+      const FOCUS = [
+        [165, 330],
+        [600, 330],
+        [1070, 330],
+        null
+      ];
+
+      const ZOOM = 1.15, W = 1280, H = 700;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const layer = document.getElementById('story-layer');
+      const dotsG = document.getElementById('story-dots');
+      const cam = document.getElementById('story-cam');
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function renderPair(n, frozenLabel, withApertus) {
+        const bx1 = n.x + 18, bx2 = n.x + 194, by = n.y + 62, bw = 148, bh = 188;
+        const cx1 = bx1 + bw / 2, cx2 = bx2 + bw / 2;
+        let s = '';
+        s += `<rect class="subbox" x="${bx1}" y="${by}" width="${bw}" height="${bh}" rx="10"/>`;
+        s += `<use href="#gfx-snow" x="${bx1 + bw - 30}" y="${by + 10}" width="20" height="20"/>`;
+        if (withApertus) {
+          s += `<g style="color:#1a1a1a"><use href="#gfx-apertus" x="${cx1 - 20}" y="${by + 44}" width="40" height="40"/></g>`;
+        } else {
+          s += `<use href="#gfx-qwen" x="${cx1 - 22}" y="${by + 42}" width="44" height="44"/>`;
+        }
+        s += `<text class="subt" x="${cx1}" y="${by + 116}" text-anchor="middle">${esc(frozenLabel)}</text>`;
+        s += `<text class="plus" x="${n.x + n.w / 2}" y="${by + bh / 2 + 8}" text-anchor="middle">+</text>`;
+        s += `<rect class="subbox" x="${bx2}" y="${by}" width="${bw}" height="${bh}" rx="10"/>`;
+        s += `<use href="#gfx-flame" x="${bx2 + bw - 30}" y="${by + 10}" width="20" height="20"/>`;
+        s += `<text class="subt" x="${cx2}" y="${by + 72}" text-anchor="middle">Trainable LoRA</text>`;
+        s += `<use href="#gfx-lora" x="${bx2 + 10}" y="${by + 106}" width="128" height="40"/>`;
+        return s;
+      }
+
+      function renderGfx(n) {
+        if (n.gfx === 'lock') {
+          return `<use href="#gfx-lock" x="${n.x + n.w - 38}" y="${n.y + 16}" width="22" height="22"/>`;
+        }
+        if (n.gfx === 'qwen_pair') {
+          return renderPair(n, 'Frozen Qwen', false);
+        }
+        if (n.gfx === 'apertus_pair') {
+          return renderPair(n, 'Frozen Apertus', true);
+        }
+        return '';
+      }
+
+      let html = '';
+      E.forEach((e, i) => {
+        html += `<g class="e" data-s="${e.s}" id="e${i}"><path d="${e.d}" pathLength="1" stroke-dasharray="1" marker-end="url(#ah)"/>`;
+        if (e.lab) html += `<text class="lab" x="${e.lx}" y="${e.ly}" text-anchor="middle">${esc(e.lab)}</text>`;
+        html += '</g>';
+      });
+      N.forEach(n => {
+        const cx = n.x + n.w / 2;
+        html += `<g class="n ${n.k || ''}" data-s="${n.s}" id="n-${n.id}">`;
+        html += `<rect class="sh" x="${n.x + 5}" y="${n.y + 6}" width="${n.w}" height="${n.h}" rx="14"/>`;
+        html += `<rect class="box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="14"/>`;
+        if (n.gfx === 'qwen_pair' || n.gfx === 'apertus_pair') {
+          html += `<text class="t" x="${cx}" y="${n.y + 40}" text-anchor="middle">${esc(n.t)}</text>`;
+        } else {
+          html += `<text class="t" x="${cx}" y="${n.y + n.h / 2 + 8}" text-anchor="middle">${esc(n.t)}</text>`;
+        }
+        html += renderGfx(n);
+        html += '</g>';
+      });
+      B.forEach(b => {
+        html += `<g class="badge${b.red ? ' red' : ''}" data-s="${b.s}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="34" rx="10"/><text x="${b.x + b.w / 2}" y="${b.y + 22}" text-anchor="middle">${esc(b.t)}</text></g>`;
+      });
+      layer.innerHTML = html;
+
+      const total = S.length;
+      let step = 1, prevStep = 0, token = 0;
+      const panel = document.getElementById('story-panel');
+      const nav = document.getElementById('story-dots-nav');
+      nav.innerHTML = S.map((s, i) => `<button type="button" data-i="${i + 1}" aria-label="Step ${i + 1}: ${esc(s.t)}"><i></i></button>`).join('');
+
+      const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      function camera() {
+        const f = FOCUS[step - 1];
+        if (!f || reduce) { cam.style.transform = 'translate(0px,0px) scale(1)'; return; }
+        const tx = Math.min(0, Math.max(W - W * ZOOM, W / 2 - f[0] * ZOOM));
+        const ty = Math.min(0, Math.max(H - H * ZOOM, H / 2 - f[1] * ZOOM));
+        cam.style.transform = `translate(${tx}px,${ty}px) scale(${ZOOM})`;
+      }
+
+      function runDot(path, delay, my) {
+        if (reduce) return;
+        setTimeout(() => {
+          if (my !== token) return;
+          const len = path.getTotalLength(), c = document.createElementNS(svgNS, 'circle');
+          c.setAttribute('r', '6'); c.setAttribute('class', 'dot'); dotsG.append(c);
+          const t0 = performance.now(), dur = Math.min(1100, 500 + len * 1.1);
+          const tick = now => {
+            if (my !== token) { c.remove(); return; }
+            const t = Math.min(1, (now - t0) / dur), p = path.getPointAtLength(easeIO(t) * len);
+            c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+            c.style.opacity = t > .85 ? String((1 - t) / .15) : '1';
+            if (t < 1) requestAnimationFrame(tick); else c.remove();
+          };
+          requestAnimationFrame(tick);
+        }, delay);
+      }
+
+      function fillPanel() {
+        const d = S[step - 1];
+        panel.innerHTML = `<span class="clean-pill k">${esc(d.k)}</span><h2>${esc(d.t)}</h2><p class="story-desc">${esc(d.p)}</p>`;
+        [...panel.children].forEach((c, i) => c.style.transitionDelay = (i * 50) + 'ms');
+      }
+
+      function render(first) {
+        const my = ++token, forward = step > prevStep;
+        dotsG.innerHTML = '';
+        document.getElementById('story-svg').classList.toggle('final', step === total);
+        let ni = 0, ei = 0;
+        layer.querySelectorAll('[data-s]').forEach(g => {
+          const s = +g.dataset.s;
+          const visible = s <= step, wasVisible = s <= prevStep;
+          const cur = step !== total && s === step;
+          const isEdge = g.classList.contains('e'), path = isEdge ? g.querySelector('path') : null;
+          if (visible && !wasVisible && !first) {
+            g.classList.remove('leaving');
+            if (isEdge) {
+              const d = 260 + ei * 90; ei++;
+              path.style.transitionDelay = d + 'ms';
+              const lab = g.querySelector('.lab'); if (lab) lab.style.transitionDelay = (d + 380) + 'ms';
+              if (forward && cur) runDot(path, d + 560, my);
+            } else { g.style.transitionDelay = (ni * 70) + 'ms'; ni++; }
+          } else if (!visible && wasVisible) {
+            g.classList.add('leaving'); if (path) path.style.transitionDelay = '0ms';
+          } else {
+            g.style.transitionDelay = '0ms'; if (path) path.style.transitionDelay = '0ms';
+            const lab = g.querySelector('.lab'); if (lab) lab.style.transitionDelay = '0ms';
+          }
+          g.classList.toggle('off', !visible);
+          g.classList.toggle('cur', visible && cur);
+          g.classList.toggle('dim', visible && !cur && step !== total && !g.classList.contains('badge'));
+          if (path) {
+            const mk = cur ? 'url(#ahr)' : (step !== total ? 'url(#ahd)' : 'url(#ah)');
+            if (!visible) path.removeAttribute('marker-end');
+            else if (!wasVisible && !first && !reduce) {
+              path.removeAttribute('marker-end');
+              const wait = (parseInt(path.style.transitionDelay) || 0) + 650;
+              setTimeout(() => { if (my === token) path.setAttribute('marker-end', mk); }, wait);
+            } else path.setAttribute('marker-end', mk);
+          }
+        });
+        camera();
+        const badges = Array.from(layer.querySelectorAll('.badge'));
+        badges.forEach(b => {
+          b.classList.remove('wobble');
+          b.style.animationDelay = '';
+        });
+        if (step === total && !first && !reduce) {
+          void layer.offsetWidth;
+          badges.forEach((b, i) => {
+            b.style.animationDelay = (220 + i * 110) + 'ms';
+            b.classList.add('wobble');
+          });
+        }
+        if (first) { fillPanel(); }
+        else {
+          panel.classList.add('out');
+          setTimeout(() => {
+            if (my !== token) return;
+            panel.classList.remove('out'); panel.classList.add('pre'); fillPanel();
+            void panel.offsetWidth; panel.classList.remove('pre');
+          }, 140);
+        }
+        document.getElementById('story-count').textContent = `Step ${step} of ${total}`;
+        document.getElementById('story-prev').disabled = step === 1;
+        document.getElementById('story-next').disabled = step === total;
+        nav.querySelectorAll('button').forEach(b => {
+          const i = +b.dataset.i;
+          b.classList.toggle('on', i === step);
+          b.classList.toggle('done', i < step);
+          b.setAttribute('aria-current', i === step ? 'step' : 'false');
+        });
+        prevStep = step;
+      }
+
+      function go(n) {
+        n = Math.max(1, Math.min(total, n));
+        if (n !== step) { step = n; render(false); }
+      }
+
+      document.getElementById('story-next').onclick = () => go(step + 1);
+      document.getElementById('story-prev').onclick = () => go(step - 1);
+      document.getElementById('story-fig').onclick = () => go(step + 1);
+      nav.onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+
+      window.__storyStep = dir => go(step + dir);
+      window.__storyEnter = () => {
+        slideEl.classList.add('no-anim');
+        render(true);
+        requestAnimationFrame(() => requestAnimationFrame(() => slideEl.classList.remove('no-anim')));
+      };
+
+      slideEl.classList.add('no-anim');
+      render(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => slideEl.classList.remove('no-anim')));
+    })();
+  </script>
+</body>
+
+</html>
